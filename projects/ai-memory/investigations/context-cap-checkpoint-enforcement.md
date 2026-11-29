@@ -4,6 +4,7 @@ kind: investigation
 status: open
 created: 2026-11-24
 owner: claude (orchestrator)
+task_ref: context-cap-enforce-checkpoint-and-clear-on-large-sessions
 ---
 
 # Context cap: enforce checkpoint + /clear
