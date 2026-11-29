@@ -5,7 +5,7 @@ Step 1 — resolve the active project from the `<memory:active project="...">` b
 Step 2 — read the working file (create it if missing); leave `## Cross-project learnings (pending promotion)` untouched. `## Checkpoints` is the last section, in last-touched order (bottom = most recent).
 
 **Work reference**
-1. The session's reference: the identifiers its work carries — each plan it executed, wrote, revised or validated (`plan <slug>` / `plans/<slug>.md`), `task <ref>`, `PR #<n>`.
+1. The session's reference: the identifiers its work carries — each plan it executed, wrote, revised or validated (`plan <slug>` / `plans/<slug>.md`), `task <ref>`, `PR #<n>`. Expand it before matching: each plan adds its frontmatter `task_ref:` (unless `none`) as `task <ref>`; each `task <ref>` adds `plan <slug>` for every file in the project's `plans/` whose `task_ref:` equals it.
 2. An entry's reference: its whole `**Task:**` paragraph, to the next blank line.
 3. The PR identifier is the number: a bare `#<n>` equals `PR #<n>` where it reads as a PR (`PR #n`, a PR list), not an issue or count.
 4. Compare literally, backticks stripped; `plan X` and `task X` differ.

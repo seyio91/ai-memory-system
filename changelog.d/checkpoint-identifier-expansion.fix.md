@@ -1,0 +1,1 @@
+- **`/checkpoint` no longer splits one piece of work across two entries.** Before matching, the session's identifiers are expanded through plan `task_ref:` frontmatter, so an entry written at planning time with only `task <ref>` matches a later session that names only the plan.
