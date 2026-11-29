@@ -1,11 +1,13 @@
 ---
 plan: checkpoint-script-split
-status: in_progress
+status: draft
 created: 2026-11-08
 owner: claude (orchestrator)
 task_provider: notion
 task_ref: 412f6850-c619-813d-8d20-cae3eb548392
 ---
+
+> **Parked 2026-11-29.** Superseded for now by PR #160 (identifier expansion through `task_ref:` in `commands/checkpoint.md` prose). Since #153 only 2 possible duplicates appeared across ~55 entries, and the script saves about one call per checkpoint. Resume if duplicate entries recur, especially once the context-cap soft-cap reminder makes checkpoints more frequent. Phases 1–3 never started.
 
 # Plan — Split /checkpoint: model synthesizes, script does bookkeeping
 
