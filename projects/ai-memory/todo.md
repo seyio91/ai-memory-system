@@ -26,7 +26,7 @@
 - [x] P2 — Manifest, frontmatter, tests, docs (needs: P1) — PR #154
 - [x] P3 — Live verification (needs: P2)
 
-### Initiative format: Now view, per-env Targets, one-line status, current-rules index, progress log → [plan](plans/initiative-now-view-per-env-targets.md)
+### Initiative format: Now view, per-env Targets, one-line status, current-rules index, progress log → [plan](archive/plans/initiative-now-view-per-env-targets.md)
 - [x] P1 — Shared Target parser, new status grammar, @env, Closed rows, --tsv — e367e3f
 - [x] P2 — Decision-stream metadata: topics enum, topic:, AMENDS, forward pointers — e284702
 - [x] P3 — initiative-render.sh (Now, matrix, Current rules) (needs: P1, P2) — b2c4afb
@@ -35,7 +35,7 @@
 - [x] P6 — Migration 3.0.0 (needs: P1, P2, P3, P4) — 0798c2e + fixes; PR #155 (Phases 1–6)
 - [x] P7 — vault-eks hand pass (needs: P5, P6) — applied 2026-11-18
 
-### Initiative Now view: surface user actions and blocking decisions → [plan](plans/initiative-now-view-surface-user-actions-and-blocking-decisions.md)
+### Initiative Now view: surface user actions and blocking decisions → [plan](archive/plans/initiative-now-view-surface-user-actions-and-blocking-decisions.md)
 - [x] P1 — Renderer: Now sections, decisions, sort, wording — f8b16eb..ff26657, validated round 4
 - [x] P2 — Lint WARN and docs (needs: P1) — 6f063f5, d18a07d, validated round 2; full gate green (70/71, the one failure is cwd-dependent and passes from /tmp)
 - [x] P3 — vault-eks hand pass (needs: P1, P2) — applied 2026-11-19 after PR #157 merged (d2b7b71)
