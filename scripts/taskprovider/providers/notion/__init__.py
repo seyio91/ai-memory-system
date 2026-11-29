@@ -4,7 +4,7 @@ import re
 import urllib.error
 import urllib.request
 
-from taskprovider.contract import Task, TaskProvider
+from taskprovider.contract import Task, TaskNotFound, TaskProvider
 
 _UUID_RE = re.compile(r"\A[0-9a-fA-F]{32}\Z")
 
@@ -161,6 +161,14 @@ class NotionProvider(TaskProvider):
                 return json.loads(data) if data else {}
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")
+            try:
+                error_code = json.loads(detail).get("code")
+            except ValueError:
+                error_code = None
+            if exc.code == 404 and error_code == "object_not_found":
+                raise TaskNotFound(
+                    "Notion API %s %s failed %s: %s" % (method, url, exc.code, detail)
+                )
             raise ValueError(
                 "Notion API %s %s failed %s: %s" % (method, url, exc.code, detail)
             )

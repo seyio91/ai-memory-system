@@ -5,7 +5,7 @@ import secrets
 import stat
 from pathlib import Path
 
-from taskprovider.contract import CANONICAL_STATUSES, Task, TaskProvider
+from taskprovider.contract import CANONICAL_STATUSES, Task, TaskNotFound, TaskProvider
 
 
 class FileTaskProvider(TaskProvider):
@@ -76,7 +76,7 @@ class FileTaskProvider(TaskProvider):
             if archive_path.is_file():
                 path = archive_path
             else:
-                raise ValueError("unknown task ref %r" % ref)
+                raise TaskNotFound("unknown task ref %r" % ref)
         return self._read_task(path)
 
     def update(self, ref, *, title=None, summary=None):

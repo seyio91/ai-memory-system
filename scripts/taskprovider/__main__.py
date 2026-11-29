@@ -3,7 +3,7 @@ import json
 import sys
 from dataclasses import asdict
 
-from taskprovider.contract import validate_status
+from taskprovider.contract import TaskNotFound, validate_status
 from taskprovider.factory import get_provider
 
 
@@ -74,6 +74,8 @@ def run(argv):
         raise ValueError("unknown verb")
     except SystemExit as exc:
         return emit({"error": "invalid arguments"}, exc.code if isinstance(exc.code, int) else 2)
+    except TaskNotFound as exc:
+        return emit({"error": str(exc), "code": "not_found"}, 4)
     except Exception as exc:
         return emit({"error": str(exc)}, 1)
 
