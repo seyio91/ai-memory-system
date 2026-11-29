@@ -6,6 +6,10 @@ CANONICAL_STATUSES = ("backlog", "started", "done", "archived")
 SUMMARY_MAX_CHARS = 500
 
 
+class TaskNotFound(Exception):
+    """get() of an unknown ref; the CLI maps it to exit 4 + {"code": "not_found"}."""
+
+
 @dataclass(frozen=True)
 class Task:
     ref: str

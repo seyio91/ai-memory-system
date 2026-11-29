@@ -1,6 +1,10 @@
+import io
 import os
 import unittest
+import urllib.error
+from unittest import mock
 
+from taskprovider.contract import TaskNotFound
 from taskprovider.providers.notion import NotionProvider
 
 
@@ -152,6 +156,84 @@ class NotionProviderOfflineTests(unittest.TestCase):
         self.provider.update("0123456789abcdef0123456789abcdef", summary="ok")
         method, url, _ = self.calls[-1]
         self.assertEqual("PATCH", method)
+
+
+class NotionErrorMappingTests(unittest.TestCase):
+    # _request maps ONLY HTTP 404 + body code object_not_found to _ObjectNotFound
+    # (a ValueError); only get() translates that to TaskNotFound — on every other
+    # verb a 404 is a config error and 401/429/5xx/network stay ValueError.
+    def setUp(self):
+        self.saved_env = os.environ.pop("NOTION_TOKEN", None)
+        self.provider = NotionProvider()
+        self.provider.token = "token"
+        self.provider.data_source_id = "data-source-123"
+
+    def tearDown(self):
+        if self.saved_env is not None:
+            os.environ["NOTION_TOKEN"] = self.saved_env
+
+    @staticmethod
+    def http_error(code, body):
+        return urllib.error.HTTPError(
+            "https://api.notion.com/v1/pages/x", code, "err", {}, io.BytesIO(body.encode())
+        )
+
+    def raise_http(self, code, body):
+        errors = []
+
+        def urlopen(request, *args, **kwargs):
+            error = self.http_error(code, body)
+            errors.append(error)
+            raise error
+
+        self.addCleanup(lambda: [error.close() for error in errors])
+        return urlopen
+
+    def test_get_maps_404_object_not_found_to_task_not_found(self):
+        body = '{"object": "error", "status": 404, "code": "object_not_found", "message": "Could not find page."}'
+        with mock.patch("urllib.request.urlopen", side_effect=self.raise_http(404, body)):
+            with self.assertRaises(TaskNotFound):
+                self.provider.get("01234567-89ab-cdef-0123-456789abcdef")
+
+    def test_missing_page_on_non_get_verbs_stays_value_error(self):
+        # 404 object_not_found is a dead ref only for get(); on the other verbs it
+        # means a wrong or unshared data source — a config error, generic shape.
+        body = '{"object": "error", "status": 404, "code": "object_not_found", "message": "Could not find page."}'
+        ops = [
+            lambda: self.provider.set_status("01234567-89ab-cdef-0123-456789abcdef", "done"),
+            lambda: self.provider.list("alpha", "backlog"),
+            lambda: self.provider.update("01234567-89ab-cdef-0123-456789abcdef", summary="x"),
+            lambda: self.provider.delete("01234567-89ab-cdef-0123-456789abcdef"),
+            lambda: self.provider.capture("alpha", "t", "s"),
+        ]
+        for index, op in enumerate(ops):
+            with self.subTest(index=index):
+                with mock.patch("urllib.request.urlopen", side_effect=self.raise_http(404, body)):
+                    with self.assertRaises(ValueError) as ctx:
+                        op()
+                self.assertNotIsInstance(ctx.exception, TaskNotFound)
+
+    def test_non_404_and_other_404_bodies_stay_value_error(self):
+        cases = [
+            (401, '{"object": "error", "code": "unauthorized"}'),
+            (429, '{"object": "error", "code": "rate_limited"}'),
+            (500, '{"object": "error", "code": "internal_server_error"}'),
+            (404, '{"object": "error", "code": "validation_error"}'),
+            (404, "<html>proxy error</html>"),
+            (404, "[1]"),  # valid JSON, not an object — must not crash the parse
+        ]
+        for code, body in cases:
+            with self.subTest(code=code):
+                with mock.patch("urllib.request.urlopen", side_effect=self.raise_http(code, body)):
+                    with self.assertRaises(ValueError) as ctx:
+                        self.provider.get("01234567-89ab-cdef-0123-456789abcdef")
+                self.assertNotIsInstance(ctx.exception, TaskNotFound)
+
+    def test_network_failure_stays_value_error(self):
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("conn refused")):
+            with self.assertRaises(ValueError) as ctx:
+                self.provider.get("01234567-89ab-cdef-0123-456789abcdef")
+        self.assertNotIsInstance(ctx.exception, TaskNotFound)
 
 
 @unittest.skipUnless(

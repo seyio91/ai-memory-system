@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from taskprovider.contract import TaskNotFound
 from taskprovider.providers.local import FileTaskProvider
 
 
@@ -83,6 +84,13 @@ class LocalProviderTests(unittest.TestCase):
         self.assertEqual([done_ref], refs("done"))
         self.assertEqual([archived_ref], refs("archived"))
 
+    def test_get_unknown_ref_raises_task_not_found(self):
+        # ValueError stays reserved for validation/config; callers must be able
+        # to distinguish a missing task from a bad argument.
+        self.assertFalse(issubclass(TaskNotFound, ValueError))
+        with self.assertRaises(TaskNotFound):
+            self.provider.get("does-not-exist")
+
     def test_set_status_unknown_ref_raises(self):
         with self.assertRaises(ValueError):
             self.provider.set_status("does-not-exist", "done")
@@ -119,7 +127,7 @@ class LocalProviderTests(unittest.TestCase):
 
         self.assertFalse((self.root / "tasks" / (ref + ".md")).exists())
         self.assertEqual([], self.provider.list("alpha", "backlog"))
-        with self.assertRaises(ValueError):
+        with self.assertRaises(TaskNotFound):
             self.provider.get(ref)
 
     def test_delete_unknown_ref_raises(self):
