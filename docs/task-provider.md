@@ -21,7 +21,7 @@ CAPTURED (backend only, no plan yet)   STARTED (plan file exists, linked)
 |--------|------|
 | `capture(project, title, summary) -> ref` | Create a backlog task; returns an opaque `ref`. **`summary` is capped at 500 chars** — see [Summary is a gate](#summary-is-a-gate). |
 | `list(project, status) -> [Task]` | Tasks for a project in a canonical status. |
-| `get(ref) -> Task` | One task, all fields. An unknown ref raises `TaskNotFound` (CLI: exit 4, `{"error": ..., "code": "not_found"}`); Notion maps only HTTP 404 `object_not_found` — 401/429/5xx/network stay generic errors. |
+| `get(ref) -> Task` | One task, all fields. An unknown ref raises `TaskNotFound` (CLI: exit 4, `{"error": ..., "code": "not_found"}`); Notion's `get` maps only HTTP 404 `object_not_found` — 401/429/5xx/network stay generic errors, and so does a 404 on any other verb (a wrong or unshared data source is a config error, not a dead ref). |
 | `update(ref, *, title=None, summary=None)` | **Title/summary only** — the narrow channel for refining the thin record (e.g. pushing the sharpened summary at `/start`). Deliberately *not* a general field writer. A non-`None` `summary` is capped at 500 chars; `summary=None` means *leave unchanged* and is not gated. |
 | `set_status(ref, status)` | Move along the lifecycle; non-canonical status is rejected **before** any provider dispatch. |
 | `delete(ref)` | **Remove** the task — distinct from `set_status(archived)`, which retires it but keeps the record. Notion trashes the page (`PATCH {archived:true}`, recoverable in Notion's trash); local **hard-unlinks** the live `tasks/<ref>.md`. Acts on the live task only — an unknown or already-archived ref raises. |

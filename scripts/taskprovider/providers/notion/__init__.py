@@ -9,6 +9,10 @@ from taskprovider.contract import Task, TaskNotFound, TaskProvider
 _UUID_RE = re.compile(r"\A[0-9a-fA-F]{32}\Z")
 
 
+class _ObjectNotFound(ValueError):
+    """Notion 404 object_not_found; only get() translates it to TaskNotFound."""
+
+
 def _require_full_ref(ref):
     """Guard: a Notion ref must be a full page UUID (32 hex, dashes optional).
 
@@ -105,7 +109,11 @@ class NotionProvider(TaskProvider):
 
     def get(self, ref):
         _require_full_ref(ref)
-        return self._task_from_page(self._request("GET", self.API_ROOT + "/pages/" + ref))
+        try:
+            page = self._request("GET", self.API_ROOT + "/pages/" + ref)
+        except _ObjectNotFound as exc:
+            raise TaskNotFound(str(exc)) from exc
+        return self._task_from_page(page)
 
     def update(self, ref, *, title=None, summary=None):
         _require_full_ref(ref)
@@ -162,11 +170,14 @@ class NotionProvider(TaskProvider):
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")
             try:
-                error_code = json.loads(detail).get("code")
+                parsed = json.loads(detail)
             except ValueError:
-                error_code = None
+                parsed = None
+            error_code = parsed.get("code") if isinstance(parsed, dict) else None
             if exc.code == 404 and error_code == "object_not_found":
-                raise TaskNotFound(
+                # A dead ref only for get(); on every other verb it is a config
+                # error (wrong/unshared data source) and must stay a ValueError.
+                raise _ObjectNotFound(
                     "Notion API %s %s failed %s: %s" % (method, url, exc.code, detail)
                 )
             raise ValueError(
