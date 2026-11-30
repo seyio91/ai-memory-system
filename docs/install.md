@@ -173,7 +173,7 @@ After `install.sh`, these `~/.claude/` paths are **symlinks into this repo** (`h
 
 ```
 ~/.claude/
-├── settings.json                      # Registers the five hooks; NOT a symlink — install.sh merges hook entries
+├── settings.json                      # Registers the six hooks; NOT a symlink — install.sh merges hook entries
 ├── CLAUDE.md                          # → harnesses/claude/CLAUDE.md  (hook-failure stub; points at doctrine/orchestrator.md, orchestrator.local.md, identity.md)
 ├── hooks/                             # runtime root kept for hook/statusline compatibility
 ├── statusline.sh                      # → harnesses/claude/statusline.sh
