@@ -130,6 +130,18 @@ assert_exit 0 "$RC" "R5 unrecognised which output fails open"
 run_guard "$SONNET" 'not json'
 assert_exit 0 "$RC" "invalid JSON fails open"
 
+# HOME and MEMORY_DIR both unset: fails open rather than dying under set -u
+printf '%s' "$(payload Explore -)" | env -u HOME -u MEMORY_DIR bash "$GUARD" >/dev/null 2>&1
+assert_exit 0 "$?" "HOME and MEMORY_DIR unset fails open"
+
+# whitespace around the --which output is trimmed before matching
+run_guard "  subagent:sonnet  " "$(payload Explore sonnet)"
+assert_exit 0 "$RC" "padded which output: matching model allowed"
+run_guard "  subagent:sonnet  " "$(payload Explore opus)"
+assert_exit 2 "$RC" "padded which output: wrong model still denied"
+run_guard "  cli:codex  " "$(payload Explore -)"
+assert_exit 0 "$RC" "padded cli which output fails open"
+
 # python3 absent
 NOPY="$TMP/nopy"
 mkdir -p "$NOPY"

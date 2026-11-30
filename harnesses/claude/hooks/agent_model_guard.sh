@@ -5,7 +5,10 @@
 set -uo pipefail
 
 INPUT="$(cat)"
-MEMORY_DIR="${MEMORY_DIR:-$HOME/.claude-memory}"
+if [ -z "${MEMORY_DIR:-}" ]; then
+    [ -n "${HOME:-}" ] || exit 0
+    MEMORY_DIR="$HOME/.claude-memory"
+fi
 
 command -v python3 >/dev/null 2>&1 || exit 0
 
@@ -31,6 +34,7 @@ esac
 
 [ -f "$MEMORY_DIR/scripts/executor.sh" ] || exit 0
 WHICH="$(bash "$MEMORY_DIR/scripts/executor.sh" --role "$ROLE" --which 2>/dev/null)" || exit 0
+WHICH="$(printf '%s' "$WHICH" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
 
 family_of() {
     local lower family

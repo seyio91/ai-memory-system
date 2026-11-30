@@ -359,6 +359,7 @@ _hook_register_native_json() {
     local block_event="" block_matcher="" block_cmd=""
     local arm_event="" arm_matcher="" arm_cmd=""
     local write_guard_event="" write_guard_matcher="" write_guard_cmd=""
+    local agent_event="" agent_matcher="" agent_cmd=""
     local guard_scope="" guard_env=""
     fmt="$(manifest_get "$MANIFEST" format)"
     [ -n "$fmt" ] || fmt=xml
@@ -392,6 +393,7 @@ _hook_register_native_json() {
             task_tool_block)   key=block_script ;;
             compaction_arm)    key=arm_script ;;
             memory_write_guard) key=write_guard_script ;;
+            agent_model_guard) key=agent_guard_script ;;
             *)
                 info "hook role '$role' has no native JSON script association — skipping"
                 continue
@@ -433,6 +435,10 @@ _hook_register_native_json() {
                 write_guard_event="$event"; write_guard_matcher="$matcher"
                 write_guard_cmd="env MEMORY_DIR=$MEMORY_DIR bash $script"
                 ;;
+            agent_model_guard)
+                agent_event="$event"; agent_matcher="$matcher"
+                agent_cmd="env MEMORY_DIR=$MEMORY_DIR bash $script"
+                ;;
         esac
         hook_count=$((hook_count + 1))
     done < <(manifest_hooks "$MANIFEST")
@@ -454,6 +460,7 @@ _hook_register_native_json() {
             AIM_BLOCK_EVENT="$block_event" AIM_BLOCK_MATCHER="$block_matcher" AIM_BLOCK_CMD="$block_cmd" \
             AIM_ARM_EVENT="$arm_event" AIM_ARM_MATCHER="$arm_matcher" AIM_ARM_CMD="$arm_cmd" \
             AIM_WRITE_GUARD_EVENT="$write_guard_event" AIM_WRITE_GUARD_MATCHER="$write_guard_matcher" AIM_WRITE_GUARD_CMD="$write_guard_cmd" \
+            AIM_AGENT_EVENT="$agent_event" AIM_AGENT_MATCHER="$agent_matcher" AIM_AGENT_CMD="$agent_cmd" \
             python3 - <<'PY' || rc=$?
 import json, os, shutil, sys
 
@@ -478,7 +485,7 @@ ours = (
 )
 # The write guard is a Claude-only role; on Codex a hand-wired copy is the user's.
 if os.environ.get("AIM_HARNESS") == "claude":
-    ours += ("memory_write_guard.sh",)
+    ours += ("memory_write_guard.sh", "agent_model_guard.sh")
 # Markers for hooks that no longer ship: a swept entry naming one is reported as
 # removed rather than replaced (there is nothing written in its place).
 retired = ("inject_memory.sh", "arm_recompact.sh")
@@ -568,7 +575,7 @@ def add(event, matcher, cmds):
         written.add(sig(event, matcher, hook))
         written_hooks.append((event, matcher, hook))
 
-for prefix in ("INJECT", "GUARD", "SESSION", "BLOCK", "ARM", "WRITE_GUARD"):
+for prefix in ("INJECT", "GUARD", "SESSION", "BLOCK", "ARM", "WRITE_GUARD", "AGENT"):
     add(
         os.environ.get("AIM_%s_EVENT" % prefix, ""),
         os.environ.get("AIM_%s_MATCHER" % prefix, ""),
@@ -631,6 +638,7 @@ PY
         [ -z "$guard_event" ] || info "registered $guard_event -> $guard_cmd"
         [ -z "$arm_event" ] || info "registered $arm_event -> $arm_cmd"
         [ -z "$write_guard_event" ] || info "registered $write_guard_event -> $write_guard_cmd"
+        [ -z "$agent_event" ] || info "registered $agent_event -> $agent_cmd"
     elif [ ! -e "$hooks_json" ]; then
         {
             printf '{\n  "hooks": {'
@@ -651,7 +659,7 @@ EOF
             }
             # One key per event: roles sharing an event (Claude's PreToolUse block +
             # guard) go into one array, or the later duplicate key would win.
-            for ev in "$session_event" "$inject_event" "$block_event" "$guard_event" "$arm_event" "$write_guard_event"; do
+            for ev in "$session_event" "$inject_event" "$block_event" "$guard_event" "$arm_event" "$write_guard_event" "$agent_event"; do
                 [ -n "$ev" ] || continue
                 case "$seen" in *" $ev "*) continue ;; esac
                 seen="$seen$ev "
@@ -664,6 +672,7 @@ EOF
                 [ "$guard_event" != "$ev" ] || _hook_native_print_cmds "$guard_matcher" "$guard_cmd"
                 [ "$arm_event" != "$ev" ] || _hook_native_print_cmds "$arm_matcher" "$arm_cmd"
                 [ "$write_guard_event" != "$ev" ] || _hook_native_print_cmds "$write_guard_matcher" "$write_guard_cmd"
+                [ "$agent_event" != "$ev" ] || _hook_native_print_cmds "$agent_matcher" "$agent_cmd"
                 printf '\n    ]'
                 wrote=1
             done

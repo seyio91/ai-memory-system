@@ -27,6 +27,12 @@
         "hooks": [
           { "type": "command", "command": "env MEMORY_DIR=$MEMORY_DIR AI_MEMORY_GUARD_SCOPE=executor bash $MEMORY_DIR/scripts/hooks/guard.sh" }
         ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          { "type": "command", "command": "env MEMORY_DIR=$MEMORY_DIR bash $MEMORY_DIR/harnesses/claude/hooks/agent_model_guard.sh" }
+        ]
       }
     ],
     "PostToolUse": [

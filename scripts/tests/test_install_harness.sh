@@ -170,6 +170,8 @@ assert_contains "$csj" "AI_MEMORY_GUARD_SCOPE=executor bash $FAKE/scripts/hooks/
 assert_contains "$csj" '"matcher": "Bash|Write|Edit|NotebookEdit"' "claude settings: guard matcher registered"
 assert_contains "$csj" "env MEMORY_DIR=$FAKE bash $FAKE/scripts/hooks/memory_write_guard.sh" "claude settings: write-guard command registered"
 assert_contains "$csj" '"matcher": "Write|Edit"' "claude settings: write-guard matcher registered"
+assert_contains "$csj" "env MEMORY_DIR=$FAKE bash $FAKE/harnesses/claude/hooks/agent_model_guard.sh" "claude settings: agent model guard command registered"
+assert_contains "$csj" '"matcher": "Agent"' "claude settings: agent model guard matcher registered"
 assert_not_contains "$(cat "$SBROOT/log.claude")" "ai-memory install:" "claude: no sweep report when nothing of ours was swept"
 assert_contains "$csj" "statusLine" "claude settings: existing statusLine preserved"
 assert_contains "$csj" "bash /custom/statusline.sh" "claude settings: existing statusLine command preserved"
@@ -250,6 +252,7 @@ expected = [
     # un-chunked form of a chunk-capable event.
     ("PreToolUse", "TaskCreate|TaskUpdate", "bash %s/harnesses/claude/hooks/block_task_tools.sh" % repo, None),
     ("PreToolUse", "Bash|Write|Edit|NotebookEdit", "env MEMORY_DIR=%s AI_MEMORY_GUARD_SCOPE=executor bash %s/scripts/hooks/guard.sh" % (repo, repo), None),
+    ("PreToolUse", "Agent", "env MEMORY_DIR=%s bash %s/harnesses/claude/hooks/agent_model_guard.sh" % (repo, repo), None),
     ("PostToolUse", "Write|Edit", "env MEMORY_DIR=%s bash %s/scripts/hooks/memory_write_guard.sh" % (repo, repo), None),
 ]
 for event, matcher, template, chunks in expected:
@@ -272,7 +275,7 @@ for event, matcher, template, chunks in expected:
             sys.exit(1)
 # Exactly one guard and one write-guard entry across ALL events, not just the
 # expected group: a stray copy under another event/matcher would still run.
-for script in ("scripts/hooks/guard.sh", "scripts/hooks/memory_write_guard.sh"):
+for script in ("scripts/hooks/guard.sh", "scripts/hooks/memory_write_guard.sh", "harnesses/claude/hooks/agent_model_guard.sh"):
     n = sum(
         1 for groups in hooks.values() if isinstance(groups, list)
         for g in groups if isinstance(g, dict)
@@ -386,6 +389,7 @@ EOF
     assert_exit 0 "$rc" "sweep identical: claude install exits 0"
     assert_eq "1" "$(hook_lines scripts/hooks/memory_write_guard.sh | grep -c .)" "sweep identical: exactly one write-guard entry"
     assert_eq "1" "$(hook_lines scripts/hooks/guard.sh | grep -c .)" "sweep identical: exactly one guard entry"
+    assert_eq "1" "$(hook_lines harnesses/claude/hooks/agent_model_guard.sh | grep -c .)" "sweep identical: exactly one agent-guard entry"
     assert_not_contains "$(cat "$SBROOT/log.sweep-same")" "ai-memory install:" "sweep identical: no report line"
     assert_contains "$(cat "$CSJ")" "echo user-stop-hook" "sweep identical: user hook preserved"
 
@@ -483,6 +487,7 @@ ptu = [(g.get("matcher"), g["hooks"][0]["command"]) for g in hooks["PreToolUse"]
 want = [
     ("TaskCreate|TaskUpdate", "bash %s/harnesses/claude/hooks/block_task_tools.sh" % repo),
     ("Bash|Write|Edit|NotebookEdit", "env MEMORY_DIR=%s AI_MEMORY_GUARD_SCOPE=executor bash %s/scripts/hooks/guard.sh" % (repo, repo)),
+    ("Agent", "env MEMORY_DIR=%s bash %s/harnesses/claude/hooks/agent_model_guard.sh" % (repo, repo)),
 ]
 if ptu != want:
     sys.stderr.write("PreToolUse groups %r != %r\n" % (ptu, want)); sys.exit(1)
@@ -493,9 +498,9 @@ PY
     # shellcheck disable=SC2319
     rc=$?; set -e
     if [ "$rc" -eq 0 ]; then
-        _ok "no-python3 fallback: valid JSON, block + guard (with scope) under one PreToolUse, write guard on PostToolUse"
+        _ok "no-python3 fallback: valid JSON, block + guard (with scope) + agent guard under one PreToolUse, write guard on PostToolUse"
     else
-        _bad "no-python3 fallback: valid JSON, block + guard (with scope) under one PreToolUse, write guard on PostToolUse"
+        _bad "no-python3 fallback: valid JSON, block + guard (with scope) + agent guard under one PreToolUse, write guard on PostToolUse"
         cat "$SBROOT/nopy-check.out"
     fi
 fi
