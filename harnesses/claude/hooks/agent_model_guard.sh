@@ -26,8 +26,8 @@ SUBAGENT_TYPE="$(printf '%s\n' "$PARSED" | sed -n '1p')"
 GIVEN="$(printf '%s\n' "$PARSED" | sed -n '2p')"
 
 case "$SUBAGENT_TYPE" in
-    Explore|plan-feasibility|auditor) ROLE=explore ;;
-    validator) ROLE=validate ;;
+    Explore) ROLE=explore ;;
+    validator|plan-feasibility|auditor) ROLE=validate ;;
     fork|claude-code-guide|statusline-setup) exit 0 ;;
     *) ROLE=task ;;
 esac
@@ -63,12 +63,18 @@ else
     [ -n "$GIVEN" ] && [ "$(family_of "$GIVEN")" = "$EXPECTED" ] && exit 0
 fi
 
+if [ "$ROLE" = validate ]; then
+    HINT="Name a model on the Agent call: any model is accepted, and a different family is preferred for final passes."
+else
+    HINT="Pass model: $EXPECTED to the Agent tool and retry."
+fi
+
 cat >&2 <<MSG
 Agent call denied: model does not match the executor role.
   role:     $ROLE
   expected: $EXPECTED
   given:    ${GIVEN:-none}
   check:    scripts/executor.sh --role $ROLE --which
-Pass model: $EXPECTED to the Agent tool and retry.
+$HINT
 MSG
 exit 2

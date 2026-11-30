@@ -73,8 +73,8 @@ role_of() {
     cat "$STUB_LOG"
 }
 assert_eq "--role explore --which" "$(role_of Explore)" "R3 Explore -> explore"
-assert_eq "--role explore --which" "$(role_of plan-feasibility)" "R3 plan-feasibility -> explore"
-assert_eq "--role explore --which" "$(role_of auditor)" "R3 auditor -> explore"
+assert_eq "--role validate --which" "$(role_of plan-feasibility)" "R3 plan-feasibility -> validate"
+assert_eq "--role validate --which" "$(role_of auditor)" "R3 auditor -> validate"
 assert_eq "--role validate --which" "$(role_of validator)" "R3 validator -> validate"
 assert_eq "--role task --which" "$(role_of Plan)" "R3 other -> task"
 assert_eq "--role task --which" "$(role_of kyverno-policy-writer)" "R3 custom agent -> task"
@@ -86,10 +86,20 @@ for t in fork claude-code-guide statusline-setup; do
     assert_exit 0 "$RC" "R3 $t exempt with any model"
 done
 
+run_guard "$SONNET" "$(payload auditor opus)"
+assert_exit 0 "$RC" "R3 auditor opus allowed"
+run_guard "$SONNET" "$(payload plan-feasibility opus)"
+assert_exit 0 "$RC" "R3 plan-feasibility opus allowed"
+run_guard "$SONNET" "$(payload auditor -)"
+assert_exit 2 "$RC" "R3 auditor no model denied"
+assert_contains "$ERR" "role:     validate" "R3 auditor stderr names validate role"
+
 # R4: validate requires a model, any value
 run_guard "$SONNET" "$(payload validator -)"
 assert_exit 2 "$RC" "R4 validator no model denied"
 assert_contains "$ERR" "validate" "R4 stderr names validate role"
+assert_contains "$ERR" "any model is accepted" "R4 validate hint says any model accepted"
+assert_contains "$ERR" "different family is preferred for final passes" "R4 validate hint prefers different family"
 run_guard "$SONNET" "$(payload validator opus)"
 assert_exit 0 "$RC" "R4 validator opus allowed"
 run_guard "$SONNET" "$(payload validator sonnet)"
