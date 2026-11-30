@@ -69,7 +69,16 @@ else
     HINT="Pass model: $EXPECTED to the Agent tool and retry."
 fi
 
-cat >&2 <<MSG
+if [ "$ROLE" = validate ]; then
+    cat >&2 <<MSG
+Agent call denied: no model was named for the validate role.
+  role:     $ROLE
+  given:    none
+  check:    scripts/executor.sh --role $ROLE --which
+$HINT
+MSG
+else
+    cat >&2 <<MSG
 Agent call denied: model does not match the executor role.
   role:     $ROLE
   expected: $EXPECTED
@@ -77,4 +86,5 @@ Agent call denied: model does not match the executor role.
   check:    scripts/executor.sh --role $ROLE --which
 $HINT
 MSG
+fi
 exit 2
