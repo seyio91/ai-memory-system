@@ -114,7 +114,8 @@ Run these on every claim they apply to.
    docs, or `git log` for a changelog entry). Duplicate must name the loaded
    file or skill that holds it; Condense must give the replacement text. If
    you cannot name one for a Derivable, Move or Duplicate candidate, the verdict
-   is Keep, with `reason: no-home` unless a substantive reason applies.
+   is Keep, with `reason: no-home` unless a substantive reason applies. A
+   Condense candidate with no writable text is Keep with its substantive reason.
 
 `ls`/glob output is not evidence for counts or absence — corroborate with
 `find` or `git ls-files`.
@@ -153,7 +154,7 @@ with the same verdicts, precedence, named checks and evidence rule, keyed by
 its first-pass `#`. Judge it whole, only the fact its short claim names, never
 splitting it. If it needs splitting, mark it Keep with the strongest
 substantive reason among its facts (`no-home` if none has one) and add a
-`## Findings needing action` bullet that says "needs split" and gives each fact
+`## Findings needing action` bullet (the one Keep row that gets one) that says "needs split" and gives each fact
 its own verdict, so a false fact stays visible. Return exactly this markdown,
 nothing before it:
 
