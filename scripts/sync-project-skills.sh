@@ -12,7 +12,8 @@
 # Second source: the scope file written by resolve-skills.sh from skills.toml
 # `projects = [...]` (<cache>/skills.scope, one name<TAB>project row per pair). The
 # skill is read from <memory>/skills/<name> (authored) or <cache>/<name> (remote).
-# An unknown project or one with no resolvable repo warns and is skipped.
+# An unknown project or one with no resolvable repo warns and is skipped. A name
+# also present under projects/<project>/skills/ warns; the project-local copy wins.
 #
 # Each project's repo is resolved from its memory.md `repo_path:` via the shared
 # resolve_repo_path (in _lib.sh): repo_path is relative to AI_MEMORY_PROJECTS_ROOT,
@@ -118,6 +119,13 @@ if [ -f "$SCOPE_FILE" ]; then
   while IFS="$(printf '\t')" read -r sname sproject; do
     case "$sname" in ''|'#'*) continue ;; esac
     [ -n "$sproject" ] || continue
+    if [ -d "$PROJECTS_DIR/$sproject/skills/$sname" ]; then
+      if in_filter "$sproject"; then
+        echo "WARN: $sproject/$sname — in both projects/$sproject/skills/ and skills.toml projects; using the project-local copy" >&2
+        warned=$((warned+1))
+      fi
+      continue
+    fi
     ssrc="$MEM/skills/$sname"
     [ -f "$ssrc/SKILL.md" ] || ssrc="$(skill_cache_dir)/$sname"
     printf '%s\t%s\t%s\n' "$sproject" "$sname" "$ssrc" >> "$WORK"

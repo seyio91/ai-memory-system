@@ -84,6 +84,10 @@ mkdir -p "$foreign/other/scoped-c"
 printf '# scoped-c\n' > "$foreign/other/scoped-c/SKILL.md"
 printf 'scoped-c\tproj\n' >> "$MEM/.skill-cache/skills.scope"
 ln -s "$foreign/other/scoped-c" "$T2/scoped-c"
+mkdir -p "$foreign/skills/scoped-d"
+printf '# scoped-d\n' > "$foreign/skills/scoped-d/SKILL.md"
+printf 'scoped-d\tproj\n' >> "$MEM/.skill-cache/skills.scope"
+ln -s "$foreign/skills/scoped-d" "$T2/scoped-d"
 
 out="$(bash "$LS" --dry-run "$T2" 2>&1)"
 assert_contains "$out" "unlink: scoped-a" "dry-run reports the stale scoped link"
@@ -99,6 +103,9 @@ rc=0; [ -L "$T2/scoped-b" ] || rc=1
 assert_exit 1 "$rc" "scoped remote link is gone"
 rc=0; [ -L "$T2/scoped-c" ] || rc=1
 assert_exit 0 "$rc" "a foreign link for a scoped name is left alone"
+rc=0; [ -L "$T2/scoped-d" ] || rc=1
+assert_exit 0 "$rc" "a link into another tree's skills/ dir is left alone"
+assert_not_contains "$out" "unlink: scoped-d" "a foreign skills/ link is not reported as unlinked"
 rm -rf "$foreign"
 
 finish

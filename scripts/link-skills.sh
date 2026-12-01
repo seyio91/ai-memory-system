@@ -85,15 +85,16 @@ while IFS= read -r d; do
 done < <(list_skill_dirs)
 
 # A scoped name must have no global link. Remove a live one only when it is ours:
-# its target sits directly under skills/ or .skill-cache/ with a matching basename.
+# its target is <root>/<name> for one of this tree's skill roots or its cache dir.
 # Dangling links are left to the prune below.
+owned_roots="$({ skill_roots; skill_cache_dir; } | sed 's:/*$::' | sort -u)"
 while IFS= read -r name; do
   [ -n "$name" ] || continue
   dst="$TARGET/$name"
   [ -L "$dst" ] && [ -e "$dst" ] || continue
   tgt="$(readlink "$dst")"
-  case "$(basename "$(dirname "$tgt")")" in skills|.skill-cache) ;; *) continue ;; esac
   [ "$(basename "$tgt")" = "$name" ] || continue
+  printf '%s\n' "$owned_roots" | grep -Fxq -- "$(dirname "$tgt")" || continue
   echo "unlink: $name (project-scoped)"
   [ "$DRY_RUN" = 1 ] || rm "$dst"
   unscoped=$((unscoped+1))

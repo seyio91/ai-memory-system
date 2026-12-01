@@ -127,4 +127,17 @@ assert_contains "$out" "WARN: scopenorepo — cannot resolve" "project with no r
 out="$(run --harness claude --list scopeA)"
 assert_contains "$out" "scopeA/auth-s -> $ROOT/scoperepoA/.claude/skills/auth-s" "--list shows scoped targets"
 
+# --- a name both project-local and scoped: project-local wins, no flip-flop ---
+mkdir -p "$ROOT/clashrepo" "$MEM/projects/clash/skills/dup-s" "$MEM/skills/dup-s"
+mk_project clash clashrepo
+printf '# local\n' > "$MEM/projects/clash/skills/dup-s/SKILL.md"
+printf '# global\n' > "$MEM/skills/dup-s/SKILL.md"
+printf 'dup-s\tclash\n' >> "$MEM/.skill-cache/skills.scope"
+out="$(run --harness claude clash)"
+assert_contains "$out" "WARN: clash/dup-s" "a name in both sources warns"
+assert_eq "$MEM/projects/clash/skills/dup-s" "$(readlink "$ROOT/clashrepo/.claude/skills/dup-s")" "project-local copy wins"
+out="$(run --harness claude clash)"
+assert_not_contains "$out" "repair:" "re-run does not flip the clashing link"
+assert_contains "$out" "0 repaired" "re-run reports no repair"
+
 finish
