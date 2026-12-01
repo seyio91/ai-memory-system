@@ -48,7 +48,9 @@ One verdict per checkable claim in `memory_file`. Skip frontmatter, headings,
 and pure prose that asserts nothing checkable (a section intro). Split a bullet
 or table row into one row per fact when its facts could get different verdicts.
 Descriptive glue, such as a file list illustrating a split, doesn't need a row
-of its own.
+of its own. Rows split from one `memory.md` line share its line number; give
+each row's replacement or corrected text for its own fact only. The apply step
+reconciles rows that share a line.
 
 ## Verdicts
 
@@ -66,16 +68,7 @@ of its own.
 When several verdicts fit a true claim, take the first in this order:
 Duplicate > Derivable > Move > Condense > Keep. A pointer line that carries a
 rule or a fact the index or skill description lacks is not Duplicate; split it
-under the Unit rule if its facts need different verdicts. Rows split from the
-same `memory.md:line` share that line number, and the apply step must never
-delete a line while any of its rows is Keep. On a split line where
-any row rewrites text (Wrong, Stale or Condense), the lowest-numbered rewriting
-row's Findings entry gives one whole-line replacement that accounts for every
-row on that line: Derivable and Duplicate facts are removed; Move facts are
-removed (they go to their home); Keep and Unverified facts are kept as-is;
-Wrong and Stale facts are corrected; Condense facts are condensed. Every other
-row on that line gets a Findings bullet `#<n> → line replacement in #<m>`; its
-evidence cell is unchanged, command first, never "see #m".
+under the Unit rule if its facts need different verdicts.
 
 ## Rediscovery reasons
 
@@ -150,7 +143,7 @@ claims: <n> · Wrong <n> · Stale <n> · Derivable <n> · Duplicate <n> · Conde
 | 1 | 12 | … | Keep | `grep -n … file` → `file:40: …` · reason: silent-failure |
 
 ## Findings needing action
-<one bullet per Wrong / Stale / Move / Condense, keyed by row #, with the corrected fact, the target home or the Condense replacement text; Duplicate and Derivable need no bullet beyond the evidence>
+<one bullet per Wrong / Stale / Move / Condense, keyed by row #, with the corrected fact, the target home or the Condense replacement text, each for that row's fact only; Duplicate and Derivable need no bullet beyond the evidence>
 
 ## Obstacles encountered
 <setup issues, commands that needed special flags or env, APIs you could not reach, workarounds; "none" if none>
@@ -168,10 +161,9 @@ memory_root, date), plus the Keep rows (row #, `memory.md` line, short claim) in
 place of a full claim walk. You get no first-pass evidence or reasons. Re-judge
 each Keep row whole, never splitting it; if a row needs splitting, mark it Keep
 and note "needs split" under its Findings entry; it carries the strongest
-substantive reason among its facts, or `no-home` if none applies. The cold pass
-sees only Keep rows, so its whole-line text cannot account for sibling rows;
-the apply step reconciles them. Judge each from scratch with
-the same verdicts, precedence, named checks and evidence rule. Return exactly this markdown, nothing before it:
+substantive reason among its facts, and if none of its facts has a substantive
+reason, it is Keep with `no-home`. Judge each from scratch with the same
+verdicts, precedence, named checks and evidence rule. Return exactly this markdown, nothing before it:
 
 ```
 repo: <repo> @ <git rev-parse --short HEAD> (<branch>; other refs read: <ref> @ <sha>, <commit date>)
