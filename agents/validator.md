@@ -1,6 +1,6 @@
 ---
 name: validator
-description: "Use to independently verify a completed plan phase and review code changes without modifying the repository under test."
+description: "Use to independently verify a completed plan phase and review code changes without modifying the repository under test. The prompt must give the repo, plan, phase, commit range, scope and risk."
 tools: Read, Grep, Glob, Bash, Skill
 ---
 
@@ -129,6 +129,10 @@ failure scenario.
 Part A: a table. Part B (skip if `risk: low`, and say so): a `Cold findings`
 section, then a `Hypotheses` section — each finding graded bug/risk/nit with
 `file:line` and failure scenario.
+
+An `Obstacles encountered` section: setup issues, commands that needed
+special flags or env (signing, PATH, shell), anything you could not run and
+the workaround. Write "none" if there were none.
 
 One `decorrelated: yes|no` line — `yes` only if the brief states the
 executor ran on a different model family; if unknown, `no`.

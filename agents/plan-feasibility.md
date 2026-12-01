@@ -1,6 +1,6 @@
 ---
 name: plan-feasibility
-description: "Use after a plan's Phases are drafted, before delegating Phase 1, to check the plan against the repo at a base commit and return READY, CAUTION or REVISE without modifying anything."
+description: "Use after a plan's Phases are drafted, before delegating Phase 1, to check the plan against the repo at a base commit and return READY, CAUTION or REVISE without modifying anything. The prompt must give the plan path, the repo path and the base commit."
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -66,3 +66,6 @@ Then a per-check table: PASS, CAUTION, or REVISE, with evidence. For REVISE list
 the minimal plan edits that would clear each finding, as a statement of what is
 wrong, not a rewrite. The caller gets one revision cycle: it fixes the plan and
 re-runs once. A second REVISE goes to the user.
+
+End with an `Obstacles encountered` section: setup issues, commands that
+needed special flags or env, workarounds. Write "none" if there were none.
