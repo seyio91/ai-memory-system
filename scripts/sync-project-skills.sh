@@ -37,8 +37,10 @@
 #   <project>   restrict to the named project(s); default = all projects
 #
 # link mode is idempotent: repairs stale links, removes links it owns that are
-# no longer scoped, leaves real files / foreign symlinks untouched. Skips skill dirs without a SKILL.md (so *-workspace dirs
-# are ignored). Never edits a repo's .gitignore — it prints a reminder instead.
+# no longer scoped (a hand-made link into the skill store counts as owned),
+# leaves real files / foreign symlinks untouched. Skips skill dirs without a
+# SKILL.md (so *-workspace dirs are ignored). Never edits a repo's .gitignore —
+# it prints a reminder instead.
 
 set -euo pipefail
 
