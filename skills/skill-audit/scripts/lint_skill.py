@@ -29,7 +29,11 @@ ROMAN_PREFIX_RE = re.compile(r"\b(act|phase|part|stage|type|tier|step|section|gr
 EXEMPT_ROOT_DOCS = ("readme.md", "license.md", "changelog.md", "agents.md", "claude.md", "self-rating.md")
 WIN_PATH_RE = re.compile(r"[A-Za-z]:\\(?![\\`*_{}\[\]()#+\-.!|])|\w+\\(?![\\`*_{}\[\]()#+\-.!|])\w+\.\w+")
 ABS_PATH_RE = re.compile(r"/(?:Users|home)/[A-Za-z0-9._-]+/")
-IMPERATIVE_RE = re.compile(r"\b(never|always|must)\b", re.I)
+IMPERATIVE_RE = re.compile(r"(?<![\w/-])(never|always|must)(?![\w/-])", re.I)
+HEADING_RE = re.compile(r"^ {0,3}#{1,6}\s")
+PARTIAL_START_RE = re.compile(r"<!--\s*partial:\S+\s+START")
+PARTIAL_END_RE = re.compile(r"<!--\s*partial:\S+\s+END")
+NO_CANDIDATES_MARK = "<!-- lint-skill: no-candidates -->"
 ECHO_RE = re.compile(
     r"think (step by step|out loud)|show (your|the) (reasoning|thinking|work)"
     r"|explain your reasoning|write out your (reasoning|thinking)|chain of thought",
@@ -324,11 +328,29 @@ def rule_9_outside(skill):
     return out
 
 
+def partial_lines(lines):
+    """1-based line numbers inside closed managed-partial blocks; an unclosed START skips nothing."""
+    skipped, open_at = set(), None
+    for i, text in enumerate(lines, 1):
+        if open_at is None and PARTIAL_START_RE.search(text):
+            open_at = i
+        if open_at is not None and PARTIAL_END_RE.search(text):
+            skipped.update(range(open_at, i + 1))
+            open_at = None
+    return skipped
+
+
 def scan_candidates(skill, rule, regex, label):
     out = []
     for path in skill.linked:
+        lines = skill.read(path)
         start = skill.body_start if path == skill.skill_md else 0
-        for lineno, text in iter_lines(skill.read(path), start, skip_fenced=True):
+        if any(line.strip() == NO_CANDIDATES_MARK for line in lines[start:start + 5]):
+            continue
+        skipped = partial_lines(lines)
+        for lineno, text in iter_lines(lines, start, skip_fenced=True):
+            if lineno in skipped or HEADING_RE.match(text):
+                continue
             if regex.search(text):
                 out.append(finding(rule, "candidate", skill.rel(path), lineno, "%s: %s" % (label, text.strip()[:160])))
     return out

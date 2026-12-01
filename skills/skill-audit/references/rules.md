@@ -1,5 +1,7 @@
 # Skill audit rules
 
+<!-- lint-skill: no-candidates -->
+
 Per-rule reference for auditing a skill folder: what to check, how to fix it, and where the guidance comes from.
 
 ## Contents

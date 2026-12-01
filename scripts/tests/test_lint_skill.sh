@@ -171,6 +171,26 @@ printf '\nThe mustard is neverland-colored.\n' >> "$TMP/bad/r10word/SKILL.md"
 run "$TMP/bad/r10word"
 assert_eq "" "$(summary "$out")" "rule 10: matches whole words only"
 
+bad r10skip
+printf '\n## Never skip this heading\nUse must-not-miss rules and never/always/must lists.\n<!-- partial:x START -->\nNever rate automatically.\n<!-- partial:x END -->\n' >> "$TMP/bad/r10skip/SKILL.md"
+run "$TMP/bad/r10skip"
+assert_eq "" "$(summary "$out")" "rule 10: headings, hyphen/slash compounds and managed partials are skipped"
+
+bad r10mark
+printf '\n<!-- lint-skill: no-candidates -->\nYou must run it.\nThink step by step.\n' >> "$TMP/bad/r10mark/references/ref.md"
+run "$TMP/bad/r10mark"
+assert_eq "" "$(summary "$out")" "rules 10/13: a file with the no-candidates marker is not scanned"
+
+bad r10open
+printf '\n<!-- partial:x START -->\nNever rate automatically.\n' >> "$TMP/bad/r10open/SKILL.md"
+run "$TMP/bad/r10open"
+assert_eq "10:candidate:SKILL.md:11" "$(summary "$out")" "rule 10: an unclosed partial START skips nothing"
+
+bad r10markmid
+printf '\nYou must run it.\nSee <!-- lint-skill: no-candidates --> in docs.\n' >> "$TMP/bad/r10markmid/references/ref.md"
+run "$TMP/bad/r10markmid"
+assert_eq "10:candidate:references/ref.md:5" "$(summary "$out")" "rules 10/13: the marker counts only as its own line at the top"
+
 # === rule 11: evals ===========================================================
 bad r11few
 printf '{"evals": [{"p": 1}]}\n' > "$TMP/bad/r11few/evals/evals.json"
