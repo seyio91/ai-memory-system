@@ -108,4 +108,18 @@ assert_exit 0 "$rc" "a link into another tree's skills/ dir is left alone"
 assert_not_contains "$out" "unlink: scoped-d" "a foreign skills/ link is not reported as unlinked"
 rm -rf "$foreign"
 
+# Same tree, different spelling: alias symlink, doubled slash, relative target.
+mkdir -p "$MEM/skills/scoped-e" "$MEM/skills/scoped-f" "$MEM/skills/scoped-g"
+for n in e f g; do printf '# %s\n' "$n" > "$MEM/skills/scoped-$n/SKILL.md"; printf 'scoped-%s\tproj\n' "$n" >> "$MEM/.skill-cache/skills.scope"; done
+alias="$(new_sandbox)"; rm -rf "$alias"; ln -s "$MEM" "$alias"
+ln -s "$alias/skills/scoped-e" "$T2/scoped-e"
+ln -s "$MEM//skills/scoped-f" "$T2/scoped-f"
+ln -s "../skills/scoped-g" "$T2/scoped-g"
+out="$(bash "$LS" "$T2" 2>&1)"
+for n in e f g; do
+    rc=0; [ -L "$T2/scoped-$n" ] || rc=1
+    assert_exit 1 "$rc" "owned link spelled differently (scoped-$n) is removed"
+done
+rm -f "$alias"
+
 finish

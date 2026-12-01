@@ -119,7 +119,7 @@ if [ -f "$SCOPE_FILE" ]; then
   while IFS="$(printf '\t')" read -r sname sproject; do
     case "$sname" in ''|'#'*) continue ;; esac
     [ -n "$sproject" ] || continue
-    if [ -d "$PROJECTS_DIR/$sproject/skills/$sname" ]; then
+    if [ -f "$PROJECTS_DIR/$sproject/skills/$sname/SKILL.md" ]; then
       if in_filter "$sproject"; then
         echo "WARN: $sproject/$sname — in both projects/$sproject/skills/ and skills.toml projects; using the project-local copy" >&2
         warned=$((warned+1))

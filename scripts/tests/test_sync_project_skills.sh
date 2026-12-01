@@ -140,4 +140,14 @@ out="$(run --harness claude clash)"
 assert_not_contains "$out" "repair:" "re-run does not flip the clashing link"
 assert_contains "$out" "0 repaired" "re-run reports no repair"
 
+# --- a leftover project-local dir without SKILL.md does not hide the scoped skill ---
+mkdir -p "$ROOT/leftrepo" "$MEM/skills/left-s"
+mk_project left leftrepo
+mkdir -p "$MEM/projects/left/skills/left-s"
+printf '# global\n' > "$MEM/skills/left-s/SKILL.md"
+printf 'left-s\tleft\n' >> "$MEM/.skill-cache/skills.scope"
+out="$(run --harness claude left)"
+assert_not_contains "$out" "WARN: left/left-s" "an empty project-local dir is not a clash"
+assert_eq "$MEM/skills/left-s" "$(readlink "$ROOT/leftrepo/.claude/skills/left-s")" "scoped skill still links past an empty project-local dir"
+
 finish
