@@ -2,7 +2,6 @@
 name: auditor
 description: "Use to audit one project's memory.md claim by claim against its repo and read-only APIs, returning a verdict and evidence per checkable claim without modifying anything."
 tools: Read, Grep, Glob, Bash
-model: opus
 ---
 
 ## Role
