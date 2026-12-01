@@ -13,6 +13,7 @@
 # here, preserving the historical Claude output byte-for-byte.
 
 . "$(dirname "${BASH_SOURCE[0]}")/working.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/index.sh"
 
 # xml_render_full — read records on stdin, print the full `<memory:*>` payload.
 xml_render_full() {
@@ -38,7 +39,7 @@ xml_render_full() {
                 out+=$'\n'"</memory:project>"$'\n' ;;
             index)
                 out+="<memory:index>"$'\n'
-                out+=$(cat "$path")
+                out+=$(index_render "$path")
                 out+=$'\n'"</memory:index>"$'\n' ;;
             working)
                 out+="<memory:working>"$'\n'

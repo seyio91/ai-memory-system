@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # formatters/working.sh — render_working <path>: print working.md with the
-# `## Checkpoints` section cut to its newest AI_MEMORY_CHECKPOINT_WINDOW (default 5)
-# `### ` entries. Sourced by xml.sh and md.sh. Read-only; any filter failure or
-# nothing-to-cut prints the file unchanged.
+# newest `### ` entry of `## Checkpoints` (the last one: entries are ordered
+# last-touched) cut to its heading, its `**Resume:**` line and a pointer to the
+# file, and every older entry dropped. Sourced by xml.sh and md.sh. Read-only; any
+# filter failure or no checkpoint entry prints the file unchanged.
 
 render_working() {
-    local path="$1" w="${AI_MEMORY_CHECKPOINT_WINDOW:-5}" out rc body
-    case "$w" in ''|*[!0-9]*) w=5 ;; esac
-    [ "$((10#$w))" -gt 0 ] || w=5
-    out=$(awk -v w="$((10#$w))" '
+    local path="$1" out rc body
+    out=$(WORKING_PATH="$path" awk '
         function fenceline(s,   t, c, k) {
             t = s; sub(/^ ? ? ?/, "", t)
             if (fence) {
@@ -27,15 +26,23 @@ render_working() {
             r = $0; sub(/\r$/, "", r)
             if (fenceline(r) || fence) { ent[NR] = insec ? n : 0; next }
             if (r ~ /^## /) { insec = (r ~ /^## Checkpoints[ \t]*$/); ent[NR] = 0; next }
-            if (insec && r ~ /^### /) { n++; start[n] = NR }
+            if (insec && r ~ /^### /) { n++; start[n] = NR; resume[n] = "" }
+            else if (insec && n > 0 && resume[n] == "" && r ~ /^\*\*Resume:\*\*/) resume[n] = $0
             ent[NR] = insec ? n : 0
         }
         END {
-            if (n <= w) exit 3
-            first = n - w + 1
+            if (n == 0) exit 3
             for (i = 1; i <= NR; i++) {
-                if (ent[i] > 0 && ent[i] < first) continue
-                if (i == start[first]) printf "_(%d older checkpoints not loaded — see working.md)_\n", first - 1
+                if (ent[i] > 0 && ent[i] < n) continue
+                if (ent[i] == n) {
+                    if (i == start[n]) {
+                        print line[i]
+                        if (resume[n] != "") print resume[n]
+                        printf "_(full entry in %s)_\n", ENVIRON["WORKING_PATH"]
+                    }
+                    continue
+                }
+                if (ent[i - 1] == n && n > 0) print ""
                 print line[i]
             }
         }

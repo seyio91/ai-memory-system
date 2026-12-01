@@ -83,4 +83,3 @@ Step 5 — report back, with no fixed cap:
 - Per written entry: the path, its heading (new or rewritten), a one-line summary, and each duplicate heading merged into it.
 - Then the appended decision-stream id, if any, once.
 - Then one line per side item — an open Next/Blockers item of a written entry that is not one of its own piece's steps (phases, PR, close-out) and names no `todo.md` box, `task <ref>`, `plan <slug>` or initiative Target (do not search): `open item has no todo/task home: "<item>" — /task add? (or name its existing task/todo/plan on the item)`. Never capture a task yourself.
-- Last, count the `### ` entries in `## Checkpoints` (fence-depth 0). Sessions load only the newest `AI_MEMORY_CHECKPOINT_WINDOW` (default 5); if count > window, add: "N checkpoint(s) are no longer loaded into sessions — run `/checkpoint-archive`?" (N = count − window; it can be 1). Do not run it unasked.

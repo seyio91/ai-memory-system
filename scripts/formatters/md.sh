@@ -10,6 +10,7 @@
 # source. The overlay/header framing is NOT here — it lives in build-context-md.sh.
 
 . "$(dirname "${BASH_SOURCE[0]}")/working.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/index.sh"
 
 # md_render — read records on stdin, print the markdown sections.
 md_render() {
@@ -26,7 +27,7 @@ md_render() {
             project)
                 echo "# === PROJECT: $name ==="; echo; cat "$path"; echo ;;
             index)
-                echo "# === MEMORY INDEX ==="; echo; cat "$path"; echo ;;
+                echo "# === MEMORY INDEX ==="; echo; index_render "$path"; echo ;;
             domain)
                 _md_render_domain "$path" ;;
             working)
@@ -80,10 +81,11 @@ _md_render_domain() {
     echo "# === DOMAIN INDEX ==="
     echo
     echo "Domain knowledge files live under \`$dir/\`. When the user's"
-    echo "request matches a topic's triggers below, read the absolute path with your"
+    echo "request matches a topic below, read the absolute path with your"
     echo "file-read tool BEFORE answering. Treat the file as authoritative over"
     echo "training defaults."
     echo
+    {
     echo "| File | Triggers | Summary |"
     echo "|------|----------|---------|"
     for f in $(find "$dir" -maxdepth 1 -type f -name '*.md' | sort); do
@@ -98,5 +100,6 @@ _md_render_domain() {
         [ -z "$summary" ] && summary="(no summary; add frontmatter)"
         echo "| $f | ${triggers:-—} | $summary |"
     done
+    } | index_drop_triggers
     echo
 }
