@@ -150,7 +150,7 @@ EOF
 run "$RS" --dry-run
 assert_exit 0 "$code" "--dry-run exits 0"
 assert_contains "$out" "would-fetch" "--dry-run reports intent"
-set +e; [ -e "$MEM/.skill-cache/remote-sub" ]; e=$?; set -e
+if [ -e "$MEM/.skill-cache/remote-sub" ]; then e=0; else e=1; fi
 assert_exit 1 "$e" "--dry-run wrote nothing to the cache"
 
 # --- R3: project scope (scoped remote + scoped authored) ------------------------
