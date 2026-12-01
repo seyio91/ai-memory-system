@@ -7,6 +7,9 @@
 
 ## Active
 
+### Agent model comes from the role config, not agent frontmatter → [plan](plans/agent-model-from-role-config.md)
+- [x] P1 — Model from role config — 5bfab35, PR #162
+
 ### Guard the Agent tool's model against the configured executor role → [plan](archive/plans/agent-model-guard.md)
 - [x] P1 — Guard script and its tests — a25d597, validated READY round 1
 - [x] P2 — Install wiring, docs, changelog (needs: P1) — f17ed5a, 19d6fd9, c5a68a7; Opus final PR-READY round 2; nits dd6d6f3; PR #161
