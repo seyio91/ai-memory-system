@@ -137,6 +137,77 @@ alert_source="$(sed -n '/^render_initiative_alert()/,/^}/p' "$REPO/scripts/hooks
 assert_not_contains "$alert_source" 'snapshot_stage_for' "initiative alert: no copied snapshot logic"
 assert_not_contains "$alert_source" 'stream_entry_count' "initiative alert: no copied stream-count logic"
 
+# Slim payload: latest checkpoint Resume only, index without Triggers.
+WK="$MEM/projects/proj/working.md"
+cat > "$WK" <<'EOF'
+# Working
+
+## Checkpoints
+
+### 2026-01-01 — older
+**Task:** older task
+**Resume:** older-resume
+
+### 2026-01-02 — newest
+**Task:** newest task body
+
+**Done:**
+- done-bullet
+
+**Resume:** newest-resume
+
+## Cross-project learnings
+- learning-kept
+EOF
+cat > "$MEM/index.md" <<'EOF'
+# Memory Index
+
+<!-- BEGIN AUTOGEN -->
+
+## Projects
+
+| Project | Summary |
+|---------|---------|
+| proj | proj summary \| keeps pipe |
+
+## Domain
+
+| Topic | Triggers | Summary |
+|-------|----------|---------|
+| dom | alpha, beta \| gamma | dom summary \| with pipe |
+| plain | — | plain summary |
+
+<!-- END AUTOGEN -->
+EOF
+startup_context slim-resume
+slim="$STARTUP_CONTEXT"
+assert_contains "$slim" '### 2026-01-02 — newest' "slim: latest heading injected"
+assert_contains "$slim" '**Resume:** newest-resume' "slim: latest Resume injected"
+assert_contains "$slim" "_(full entry in $WK)_" "slim: pointer names working.md"
+assert_not_contains "$slim" 'older-resume' "slim: older checkpoint not injected"
+assert_not_contains "$slim" 'done-bullet' "slim: latest entry body not injected"
+assert_contains "$slim" 'learning-kept' "slim: section after Checkpoints kept"
+assert_contains "$slim" '| Topic | Summary |' "slim: index Triggers header dropped"
+assert_contains "$slim" '|-------|---------|' "slim: index separator narrowed"
+assert_contains "$slim" '| dom | dom summary \| with pipe |' "slim: escaped pipe in Summary kept intact"
+assert_contains "$slim" '| plain | plain summary |' "slim: data row without Triggers"
+assert_not_contains "$slim" 'alpha' "slim: Triggers cell content dropped"
+assert_not_contains "$slim" 'Triggers' "slim: no Triggers text in index"
+assert_contains "$slim" '| Project | Summary |
+|---------|---------|
+| proj | proj summary \| keeps pipe |' "slim: Projects table unchanged"
+
+printf '# Working\n\n## Checkpoints\n\n### 2026-02-01 — no resume\n**Task:** x\n\n**Done:**\n- nores-body\n' > "$WK"
+startup_context slim-nores
+assert_contains "$STARTUP_CONTEXT" '### 2026-02-01 — no resume' "slim no Resume: heading injected"
+assert_contains "$STARTUP_CONTEXT" "_(full entry in $WK)_" "slim no Resume: pointer injected"
+assert_not_contains "$STARTUP_CONTEXT" 'nores-body' "slim no Resume: body not injected"
+
+printf '# Working\n\nWORKING-TAIL\n' > "$WK"
+startup_context slim-nocp
+assert_working_tail "$STARTUP_CONTEXT" "slim no checkpoints"
+assert_not_contains "$STARTUP_CONTEXT" 'full entry in' "slim no checkpoints: no pointer"
+
 # 1. source=compact in a project cwd -> sentinel written, no stdout.
 STATE="$MEM/state-compact"
 out="$(payload compact "$WORK" cx-compact | MEMORY_STATE_DIR="$STATE" bash "$ARM")"

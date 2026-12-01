@@ -72,6 +72,7 @@ stage_old_claude_hooks() {
     cp "$REPO/scripts/content-core.sh" "$OLD_REPO/scripts/content-core.sh"
     cp "$REPO/scripts/formatters/xml.sh" "$OLD_REPO/scripts/formatters/xml.sh"
     cp "$REPO/scripts/formatters/working.sh" "$OLD_REPO/scripts/formatters/working.sh"
+    cp "$REPO/scripts/formatters/index.sh" "$OLD_REPO/scripts/formatters/index.sh"
     chmod +x "$OLD_REPO/harnesses/claude/hooks/"*.sh
 }
 

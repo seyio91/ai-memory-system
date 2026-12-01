@@ -156,4 +156,43 @@ PY
 out="$(emit_all "$SANDBOX/exact.txt" 2)"
 assert_contains "$out" "$NEAR 2/2 chunks" "near-cap: note that exactly fits after a newline is placed"
 
+# --- slim payload keeps chunk ordering and the per-chunk cap --------------------
+
+. "$SCRIPTS_DIR/formatters/xml.sh"
+. "$SCRIPTS_DIR/formatters/md.sh"
+SLIM_IDX="$SANDBOX/slim-index.md"
+SLIM_WK="$SANDBOX/slim-working.md"
+python3 - "$SLIM_IDX" "$SLIM_WK" <<'PY'
+import sys
+with open(sys.argv[1], "w") as f:
+    f.write("## Projects\n\n| Project | Summary |\n|---|---|\n| p | s \\| t |\n\n## Domain\n\n| Topic | Triggers | Summary |\n|---|---|---|\n")
+    for i in range(300):
+        f.write("| t%d | k%d, a \\| b | summary %d %s |\n" % (i, i, i, "s" * 40))
+with open(sys.argv[2], "w") as f:
+    f.write("# Working\n\n## Checkpoints\n\n")
+    for i in range(1, 20):
+        f.write("### cp%d\n%s\n**Resume:** r%d\n\n" % (i, "w" * 600, i))
+PY
+SLIM_RECS="$(printf 'index\t%s\tindex\nworking\t%s\tworking\n' "$SLIM_IDX" "$SLIM_WK")"
+SLIM_XML="$SANDBOX/slim-payload.txt"
+printf '%s\n' "$SLIM_RECS" | xml_render_full > "$SLIM_XML"
+assert_not_contains "$(cat "$SLIM_XML")" "Triggers" "slim: payload index has no Triggers column"
+assert_not_contains "$(cat "$SLIM_XML")" "k299" "slim: Triggers cells dropped"
+assert_contains "$(cat "$SLIM_XML")" '| t299 | summary 299 ' "slim: data rows kept without Triggers"
+assert_contains "$(cat "$SLIM_XML")" '| p | s \| t |' "slim: Projects table row unchanged"
+assert_contains "$(cat "$SLIM_XML")" '**Resume:** r19' "slim: latest Resume in payload"
+assert_not_contains "$(cat "$SLIM_XML")" 'r18' "slim: older Resume not in payload"
+slim_n="$(python3 "$HELPER" --count < "$SLIM_XML")"
+out="$(emit_all "$SLIM_XML" "$slim_n")"
+for i in $(seq 1 "$slim_n"); do
+    assert_contains "$out" "<memory:chunk index=\"$i\" of=\"$slim_n\"" "slim: chunk $i of $slim_n framed in order"
+done
+assert_eq "ok" "$([ "$(max_chunk_bytes "$SLIM_XML" "$slim_n")" -le 9300 ] && echo ok)" \
+    "slim: every chunk within MAX plus framing"
+assert_contains "$out" "**Resume:** r19" "slim: Resume survives chunking"
+
+SLIM_MD="$(printf '%s\n' "$SLIM_RECS" | md_render)"
+assert_not_contains "$SLIM_MD" "Triggers" "slim: md index has no Triggers column"
+assert_contains "$SLIM_MD" '| Topic | Summary |' "slim: md index header narrowed"
+
 finish

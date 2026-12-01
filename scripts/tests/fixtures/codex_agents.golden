@@ -31,9 +31,9 @@ request matches a topic's triggers below, read the absolute path with your
 file-read tool BEFORE answering. Treat the file as authoritative over
 training defaults.
 
-| File | Triggers | Summary |
-|------|----------|---------|
-| __MEM__/domain/terraform.md | terraform, terraform-alias | Test summary for terraform |
+| File | Summary |
+|------|---------|
+| __MEM__/domain/terraform.md | Test summary for terraform |
 
 # === WORKING MEMORY ===
 
