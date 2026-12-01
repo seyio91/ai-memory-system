@@ -1,6 +1,6 @@
 ---
 name: auditor
-description: "Use to audit one project's memory.md claim by claim against its repo and read-only APIs, returning a verdict and evidence per checkable claim without modifying anything."
+description: "Use to audit one project's memory.md claim by claim against its repo and read-only APIs, returning a verdict and evidence per checkable claim without modifying anything. The prompt must give project, memory_file, repo, domain_dir and date."
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -64,8 +64,7 @@ matching line is. Unverified carries what you tried and why it failed.
 
 ## Named checks
 
-Run these on every claim they apply to. They are the defects the 2026-10-09
-trims caught most often.
+Run these on every claim they apply to.
 
 1. **False universal.** A claim about "every / all / always / never X" is
    checked against every X — enumerate with `find`/`grep -l`/`git ls-files`
@@ -97,6 +96,9 @@ claims: <n> · Wrong <n> · Stale <n> · Derivable <n> · Move <n> · Keep <n> �
 
 ## Findings needing action
 <one bullet per Wrong / Stale / Move, with the corrected fact or the target home>
+
+## Obstacles encountered
+<setup issues, commands that needed special flags or env, APIs you could not reach, workarounds; "none" if none>
 ```
 
 Keep each evidence cell to the deciding command and one output line; put

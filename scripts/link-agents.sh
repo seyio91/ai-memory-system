@@ -17,7 +17,8 @@
 #   link-agents.sh ~/.config/opencode/agent         # another harness
 #
 # Idempotent. Only creates/repairs symlinks that point into the canonical
-# store; never touches real files or foreign symlinks it didn't create.
+# store, and prunes those whose store file was removed; never touches real
+# files or foreign symlinks it didn't create.
 #
 # v1 is symlink-only: the system-prompt body is portable and the frontmatter
 # schema is currently Claude-Code-shaped. When a harness with a divergent agent
@@ -62,7 +63,7 @@ TARGET="${TARGET:-$HOME/.claude/agents}"
 [ -d "$AGENTS_SRC" ] || { echo "no canonical store at $AGENTS_SRC" >&2; exit 1; }
 mkdir -p "$TARGET"
 
-linked=0 skipped=0 repaired=0
+linked=0 skipped=0 repaired=0 pruned=0
 for f in "$AGENTS_SRC"/*.md; do
   [ -e "$f" ] || continue
   name="$(basename "$f")"
@@ -87,5 +88,15 @@ for f in "$AGENTS_SRC"/*.md; do
   linked=$((linked+1))
 done
 
+for dst in "$TARGET"/*.md; do
+  [ -L "$dst" ] || continue
+  cur="$(readlink "$dst")"
+  case "$cur" in "$AGENTS_SRC"/*) ;; *) continue ;; esac
+  [ -e "$cur" ] && continue
+  echo "prune: $(basename "$dst") (store file removed)"
+  [ "$DRY_RUN" = 1 ] || rm "$dst"
+  pruned=$((pruned+1))
+done
+
 tag=""; [ "$DRY_RUN" = 1 ] && tag=" [dry-run]"
-echo "done: ${linked} linked, ${repaired} repaired, ${skipped} already-current (target: $TARGET)${tag}"
+echo "done: ${linked} linked, ${repaired} repaired, ${pruned} pruned, ${skipped} already-current (target: $TARGET)${tag}"
