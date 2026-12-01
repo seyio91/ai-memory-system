@@ -101,7 +101,7 @@ Everything below ships in this repo. Slash commands (`/name`) live in `commands/
 - **Checkpoint** — `/checkpoint` (in any harness) captures task/done/next/blockers/resume into the active project's working memory for the next session or agent. One living entry per piece of work: a later session on the same plan, task or PR rewrites it in place and carries every open item forward.
 - **Checkpoint archive** — `/checkpoint-archive` rolls superseded and closed entries into `archive/working/`, keeps in-flight ones in place, and flags open items no todo, task or plan tracks.
 - **Promote** — `/promote-memory` graduates a scratchpad learning into a domain file, project memory, or a project wiki page (`projects/<project>/wikis/<slug>.md`, linked from `memory.md` Pointers), archives the old note, and reindexes.
-- **Maintenance** — `/lint-memory` (mechanical + LLM checks), `/lint-memory --audit <project>` (a read-only agent verifies every `memory.md` claim against the repo and writes a verdict report to `audits/`), `/archive-cleanup` (confirmed, dry-run-first pruning), and `/reindex`.
+- **Maintenance** — `/lint-memory` (mechanical + LLM checks), `/lint-memory --audit <project>` (a read-only agent verifies every `memory.md` claim against the repo and writes a verdict report to `audits/`, then applies only the rows you pick, after a backup), `/archive-cleanup` (confirmed, dry-run-first pruning), and `/reindex`.
 
 ### Enforcement & safety gates
 
