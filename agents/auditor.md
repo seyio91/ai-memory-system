@@ -57,14 +57,18 @@ of its own.
 | Wrong | The evidence contradicts the claim. |
 | Stale | Was true; the evidence shows it changed (a renamed path, a moved setting). |
 | Derivable | True, but Claude could work it out from the code or the repo's own docs, or it is already enforced in code or recorded in an ADR / decision log / D-entry, or it is a dated changelog of what happened. Name the file that already says it (for a changelog, that file, or `git log`). |
-| Duplicate | True, but already in context every session loads: `identity`, `doctrine`, `orchestrator_local`, `index`, or the skill list. Name which file or skill. The evidence must show the file: `grep -H` (or an absolute path) against the loaded file, or, for a skill, `bash <memory_root>/scripts/list-skills.sh` plus the matching line. |
+| Duplicate | True, but already in context every session loads: `identity`, `doctrine`, `orchestrator_local`, `index`, or the skill list. Name which file or skill. The evidence must show the file: `grep -H` (or an absolute path) against the loaded file, or, for a skill, `bash <memory_root>/scripts/list-skills.sh` plus the matching line, and a grep of that skill's SKILL.md `description:` (find it with `find` under `<memory_root>/skills/<name>/` or `<memory_root>/.skill-cache/`) for the specific content the memory line states; the skill list proves only that the name exists. Duplicate fits only when every fact on the line is already in loaded context: a line that adds anything beyond the description or file (a rule, a path, a caveat) is not Duplicate. |
 | Condense | True and worth keeping, but carries incident story, PR numbers, dates or snapshots. Give the replacement text. Its evidence cell ends with a rediscovery reason (never `no-home`), so Condense cannot get around the Keep gate. |
 | Move | True and worth keeping, but belongs elsewhere — a `domain/` file (cross-repo fact), a skill, a project wiki page (`projects/<project>/wikis/<slug>.md`), or the repo's own docs. Name the home. |
 | Keep | True, not derivable, belongs here. The evidence cell ends with exactly one rediscovery reason from the closed list below. A one-line contrast that points at a fact owned elsewhere (another project's memory or a domain file) is Keep only if it names that home; restating the fact is Move. A pointer line that only repeats what the index or skill list says is Duplicate; a pointer that carries a rule or names a file the index cannot (wikis, memory-only scripts, repo docs with maintenance rules) can be Keep. |
 | Unverified | You could not reach evidence (no access, API unavailable, claim about human process). Never a softer Keep. |
 
 When several verdicts fit a true claim, take the first in this order:
-Duplicate > Derivable > Move > Condense > Keep.
+Duplicate > Derivable > Move > Condense > Keep. A pointer line that carries a
+rule or a fact the index or skill description lacks is not Duplicate; split it
+under the Unit rule if its facts need different verdicts. Rows split from the
+same `memory.md:line` share that line number, and the apply step must never
+delete a line while any of its rows is Keep.
 
 ## Rediscovery reasons
 
@@ -81,8 +85,10 @@ Every Keep and every Condense names exactly one of these tags, no other:
 - `user-decision` — a decision the user made, usually marked `(user, <date>)`.
 - `outside-repo` — the fact lives outside the repo (memory-only scripts,
   external org handles, live systems).
-- `no-home` — the check-3 fallback only, for a claim that cannot be cut
-  because no home can be named. Never on Condense.
+- `no-home` — the check-3 fallback only: a true claim with none of the five
+  substantive reasons and no nameable home is Keep with `reason: no-home`.
+  Never on Condense: a Condense candidate whose replacement text cannot be
+  written stays Keep with its own substantive reason.
 
 ## Evidence rule
 
@@ -110,9 +116,11 @@ Run these on every claim they apply to.
    Y, A depends on B) is confirmed in the stated direction. The true fact
    stated backwards is Wrong, not Keep.
 3. **Cut needs a home.** Derivable and Move must name where the fact lives or
-   should live (`path:line` or a domain file). Duplicate must name the loaded
+   should live (`path:line`, a domain file, a project wiki page, a skill, repo
+   docs, or `git log` for a changelog entry). Duplicate must name the loaded
    file or skill that holds it; Condense must give the replacement text. If
-   you cannot name one, the verdict is Keep, with `reason: no-home`.
+   you cannot name one for a Derivable, Move or Duplicate candidate, the verdict
+   is Keep, with `reason: no-home` unless a substantive reason applies.
 
 `ls`/glob output is not evidence for counts or absence — corroborate with
 `find` or `git ls-files`.
@@ -129,7 +137,7 @@ claims: <n> · Wrong <n> · Stale <n> · Derivable <n> · Duplicate <n> · Conde
 
 | # | memory.md:line | claim (short) | verdict | evidence |
 |---|---|---|---|---|
-| 1 | 12 | … | Keep | `grep -n … file` → `file:40: …` |
+| 1 | 12 | … | Keep | `grep -n … file` → `file:40: …` · reason: silent-failure |
 
 ## Findings needing action
 <one bullet per Wrong / Stale / Move / Condense, keyed by row #, with the corrected fact, the target home or the Condense replacement text; Duplicate and Derivable need no bullet beyond the evidence>
@@ -152,13 +160,16 @@ each listed claim from scratch with the same verdicts, precedence, named checks
 and evidence rule. Return exactly this markdown, nothing before it:
 
 ```
-repo: <repo> @ <git rev-parse --short HEAD> (<branch>)
+repo: <repo> @ <git rev-parse --short HEAD> (<branch>; other refs read: <ref> @ <sha>, <commit date>)
 
 ## Second pass
 
 | # | memory.md:line | claim (short) | second verdict | evidence |
 |---|---|---|---|---|
 | 3 | 20 | … | Duplicate | `grep -nH … file` → `file:7: …` |
+
+## Findings needing action
+<as in the report, keyed by first-pass row #: the corrected fact, the target home or the Condense replacement text>
 
 ## Obstacles encountered
 <as in the report; "none" if none>
