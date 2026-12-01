@@ -9,6 +9,9 @@
 # Manifest, TOML — you maintain the list, one [[skills]] entry per skill:
 #   skills.toml                — per-instance remotes (gitignored)
 # Each entry: name, url, ref (required) + path (optional subdir holding SKILL.md).
+# Optional projects = ["a","b"] scopes the skill to those projects (see skills.scope).
+# An entry without url is an AUTHORED skill from skills/<name>: it declares scope only,
+# requires projects, and is never fetched or locked.
 # Parsing uses python3's stdlib tomllib (3.11+) — no pip dependency.
 #
 # Fetch is sparse + shallow; the resolved commit is pinned in .skill-cache/skills.lock.
@@ -43,7 +46,7 @@ MANIFEST="$(skill_manifest)"
 
 err()  { printf 'resolve-skills: %s\n' "$*" >&2; }
 
-# _manifest_tsv <file> — emit one TSV row per declared skill: name\turl\tref\tpath\trecurse\tprefix\texclude.
+# _manifest_tsv <file> — emit one TSV row per declared skill: name\turl\tref\tpath\trecurse\tprefix\texclude\tprojects.
 # Parses TOML via python3's stdlib tomllib (3.11+); no pip dependency. Missing file
 # -> nothing. Unparseable file or missing tomllib -> exit 3 (surfaced by the caller).
 _manifest_tsv() {
@@ -74,8 +77,12 @@ for s in (data.get("skills") or []):
     if any(not isinstance(c, str) for c in exclude_items):
         sys.stderr.write("resolve-skills: exclude entries must be strings for %r\n" % (s.get("name", "") or ""))
         sys.exit(3)
+    project_items = s.get("projects") or []
+    if not isinstance(project_items, list) or any(not isinstance(c, str) or not c for c in project_items):
+        sys.stderr.write("resolve-skills: projects must be a list of non-empty strings for %r\n" % (s.get("name", "") or ""))
+        sys.exit(3)
     row = [str(s.get(k, "") or "") for k in ("name", "url", "ref", "path")]
-    row.extend(["1" if s.get("recurse") else "", str(s.get("prefix", "") or ""), us.join(exclude_items)])
+    row.extend(["1" if s.get("recurse") else "", str(s.get("prefix", "") or ""), us.join(exclude_items), us.join(project_items)])
     if any("\t" in c or "\n" in c for c in row):
         sys.stderr.write("resolve-skills: tab/newline in manifest field for %r\n" % row[0])
         sys.exit(3)
@@ -177,7 +184,8 @@ split_manifest_row() {
     path="${line%%"$tab"*}"; line="${line#*"$tab"}"
     recurse="${line%%"$tab"*}"; line="${line#*"$tab"}"
     prefix="${line%%"$tab"*}"; line="${line#*"$tab"}"
-    exclude="$line"
+    exclude="${line%%"$tab"*}"; line="${line#*"$tab"}"
+    projects="$line"
 }
 
 git_supports_sparse() { git sparse-checkout -h >/dev/null 2>&1; }
@@ -427,7 +435,7 @@ rows="$(_manifest_tsv "$MANIFEST")" || exit 3
 if [ "$LIST" = 1 ]; then
     printf '%-30s %-10s %s\n' "SKILL" "RESOLVED" "SOURCE"
     print_rows() {
-        local row name url ref path recurse prefix exclude sha origin names child
+        local row name url ref path recurse prefix exclude projects sha origin names child
         while IFS= read -r row; do
             split_manifest_row "$row"
             [ -n "$name" ] || [ "$recurse" = 1 ] || continue
@@ -462,14 +470,42 @@ fi
 rc=0 n=0
 SEEN_FILE="$(mktemp 2>/dev/null)" || { err "mktemp failed"; exit 2; }
 RESOLVED_FILE="$(mktemp 2>/dev/null)" || { rm -f "$SEEN_FILE"; err "mktemp failed"; exit 2; }
-trap 'rm -f "$SEEN_FILE" "$RESOLVED_FILE"' EXIT
+SCOPE_ROWS="$(mktemp 2>/dev/null)" || { rm -f "$SEEN_FILE" "$RESOLVED_FILE"; err "mktemp failed"; exit 2; }
+trap 'rm -f "$SEEN_FILE" "$RESOLVED_FILE" "$SCOPE_ROWS"' EXIT
 preseed_authored_names
+_record_scope() {
+    local name="$1" rest="$2" proj us
+    us="$(printf '\037')"
+    while [ -n "$rest" ]; do
+        case "$rest" in
+            *"$us"*) proj="${rest%%"$us"*}"; rest="${rest#*"$us"}" ;;
+            *) proj="$rest"; rest= ;;
+        esac
+        printf '%s\t%s\n' "$name" "$proj" >> "$SCOPE_ROWS"
+    done
+}
+declare_authored() {
+    local name="$1" projects="$2"
+    case "$name" in ""|*[!A-Za-z0-9._-]*|.|..) err "invalid skill name '$name' in root manifest"; return 1 ;; esac
+    [ -n "$projects" ] || { err "$name: entry without url is an authored skill and needs projects = [...]"; return 1; }
+    [ -d "$MEMORY_DIR/skills/$name" ] || { err "$name: authored skill dir skills/$name does not exist"; return 1; }
+    _record_scope "$name" "$projects"
+    printf '  scoped   %-28s (authored)\n' "$name"
+}
 resolve_rows() {
-    local row name url ref path recurse prefix exclude
+    local row name url ref path recurse prefix exclude projects
     while IFS= read -r row; do
         split_manifest_row "$row"
         [ -n "$name" ] || [ "$recurse" = 1 ] || continue
+        if [ -n "$projects" ] && [ "$recurse" = 1 ]; then
+            err "recurse ($url): projects is not supported on a recurse entry"; rc=1; continue
+        fi
+        if [ -z "$url" ] && [ "$recurse" != 1 ]; then
+            declare_authored "$name" "$projects" || rc=1
+            continue
+        fi
         n=$((n + 1))
+        _record_scope "$name" "$projects"
         resolve_one "$name" "$url" "$ref" "$path" "root" "$recurse" "$prefix" "$exclude" || rc=1
     done
 }
@@ -477,6 +513,13 @@ resolve_rows() {
 resolve_rows <<EOF
 $rows
 EOF
+
+if [ "$DRYRUN" != 1 ]; then
+    mkdir -p "$CACHE"
+    { printf '# skills.scope — project-scoped skills (managed by resolve-skills.sh)\n'
+      printf '# name<TAB>project\n'
+      sort -u "$SCOPE_ROWS"; } > "$CACHE/skills.scope"
+fi
 
 if [ "$rc" = 0 ]; then
     prune_stale_locked || rc=1

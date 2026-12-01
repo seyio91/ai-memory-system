@@ -505,10 +505,24 @@ if [ "$UPDATE_REMOTES" = 1 ]; then
   step "Re-resolving remote skills (--update: re-fetch pinned refs)"
   bash "$REPO_ROOT/scripts/resolve-skills.sh" --update \
     || { echo "  ABORT: a remote skill failed to re-resolve (see above)." >&2; exit 1; }
+elif [ -f "$(skill_manifest)" ]; then
+  # Without --update a resolve is offline on cache hits; it still rewrites
+  # skills.scope, so a projects = [...] edit takes effect on every sync.
+  step "Resolving skills (cached; refreshes project scopes)"
+  if python3 -c 'import tomllib' >/dev/null 2>&1; then
+    bash "$REPO_ROOT/scripts/resolve-skills.sh" \
+      || info "WARN: resolve-skills.sh failed (see above) — continuing with the existing cache and scopes"
+  else
+    info "WARN: no tomllib (needs python 3.11+) — skipping resolve; skills.scope may be stale"
+  fi
 fi
 
 step "Re-installing features (install.sh)"
 bash "$REPO_ROOT/install.sh"
+
+step "Project-scoped skills"
+bash "$REPO_ROOT/scripts/sync-project-skills.sh" \
+  || info "WARN: sync-project-skills.sh failed (see above) — continuing"
 
 step "Sync complete"
 info "Slash commands are loaded at session start — restart/reconnect to pick up new ones."

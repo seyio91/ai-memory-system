@@ -194,6 +194,7 @@ fi
 if [ -n "$SKILLS_DIR" ] && [ -d "$REPO_ROOT/skills" ]; then
     step "Skills -> $SKILLS_DIR"
     bash "$REPO_ROOT/scripts/link-skills.sh" "$SKILLS_DIR" || info "link-skills.sh skipped/failed"
+    bash "$REPO_ROOT/scripts/sync-project-skills.sh" || info "sync-project-skills.sh skipped/failed"
 else
     info "no skills_dir in manifest (or no skills/ store) — skills fan-out skipped"
 fi

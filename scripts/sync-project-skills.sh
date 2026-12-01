@@ -9,6 +9,12 @@
 # Source of truth (per-project, path == scope):
 #   <memory>/projects/<project>/skills/<skill>/SKILL.md
 #
+# Second source: the scope file written by resolve-skills.sh from skills.toml
+# `projects = [...]` (<cache>/skills.scope, one name<TAB>project row per pair). The
+# skill is read from <memory>/skills/<name> (authored) or <cache>/<name> (remote).
+# An unknown project or one with no resolvable repo warns and is skipped. A name
+# also present under projects/<project>/skills/ warns; the project-local copy wins.
+#
 # Each project's repo is resolved from its memory.md `repo_path:` via the shared
 # resolve_repo_path (in _lib.sh): repo_path is relative to AI_MEMORY_PROJECTS_ROOT,
 # or the `$MEMORY_DIR` sentinel for the self-referential meta-project, with the
@@ -30,9 +36,11 @@
 #   --list      list project skills and their resolved targets, then exit
 #   <project>   restrict to the named project(s); default = all projects
 #
-# link mode is idempotent: repairs stale links, leaves real files / foreign
-# symlinks untouched. Skips skill dirs without a SKILL.md (so *-workspace dirs
-# are ignored). Never edits a repo's .gitignore — it prints a reminder instead.
+# link mode is idempotent: repairs stale links, removes links it owns that are
+# no longer scoped (a hand-made link into the skill store counts as owned),
+# leaves real files / foreign symlinks untouched. Skips skill dirs without a
+# SKILL.md (so *-workspace dirs are ignored). Never edits a repo's .gitignore —
+# it prints a reminder instead.
 
 set -euo pipefail
 
@@ -101,14 +109,35 @@ in_filter() {
 linked=0 copied=0 repaired=0 refreshed=0 skipped=0 warned=0
 gitignore_reminder=0
 
+WORK="$(mktemp)"
+trap 'rm -f "$WORK"' EXIT
 for skilldir in "$PROJECTS_DIR"/*/skills/*/; do
   [ -d "$skilldir" ] || continue
   rel="${skilldir#"$PROJECTS_DIR"/}"      # <project>/skills/<skill>/
-  project="${rel%%/*}"
-  skill="$(basename "$skilldir")"
-  src="${skilldir%/}"
+  printf '%s\t%s\t%s\n' "${rel%%/*}" "$(basename "$skilldir")" "${skilldir%/}" >> "$WORK"
+done
+SCOPE_FILE="$(skill_cache_dir)/skills.scope"
+if [ -f "$SCOPE_FILE" ]; then
+  while IFS="$(printf '\t')" read -r sname sproject; do
+    case "$sname" in ''|'#'*) continue ;; esac
+    [ -n "$sproject" ] || continue
+    if [ -f "$PROJECTS_DIR/$sproject/skills/$sname/SKILL.md" ]; then
+      if in_filter "$sproject"; then
+        echo "WARN: $sproject/$sname — in both projects/$sproject/skills/ and skills.toml projects; using the project-local copy" >&2
+        warned=$((warned+1))
+      fi
+      continue
+    fi
+    ssrc="$MEM/skills/$sname"
+    [ -f "$ssrc/SKILL.md" ] || ssrc="$(skill_cache_dir)/$sname"
+    printf '%s\t%s\t%s\n' "$sproject" "$sname" "$ssrc" >> "$WORK"
+  done < "$SCOPE_FILE"
+fi
 
+while IFS="$(printf '\t')" read -r project skill src; do
+  [ -n "$project" ] || continue
   in_filter "$project" || continue
+  if [ ! -f "$PROJECTS_DIR/$project/memory.md" ]; then echo "WARN: $project — unknown project (no projects/$project/memory.md) — skipping $skill" >&2; warned=$((warned+1)); continue; fi
   [ -f "$src/SKILL.md" ] || { echo "skip (no SKILL.md): $project/$skill"; continue; }
 
   # Shared resolver: returns the absolute checkout dir (repo_path relative to
@@ -160,12 +189,66 @@ for skilldir in "$PROJECTS_DIR"/*/skills/*/; do
       fi
     fi
   done < <(harness_subdirs)
-done
+done < "$WORK"
 
 [ "$DO_LIST" = 1 ] && exit 0
 
+# Prune per-repo links we own that are no longer wanted (a project dropped from
+# projects = [...], a scope removed, a project-local skill deleted). Link mode
+# only: copies belong to the repo once made. Ours = the link name matches its
+# target's basename and the target sits directly in a skill root, the cache, or
+# projects/<p>/skills/, compared physically (or by text when dangling). Wanted
+# is computed over all projects so a repo shared with a filtered-out project
+# keeps that project's links.
+unlinked=0
+if [ "$MODE" = "link" ]; then
+  phys() { (cd -P "$1" 2>/dev/null && pwd -P) || true; }
+  owned_roots="$({ skill_roots; skill_cache_dir; } | while IFS= read -r r; do printf '%s\n' "${r%/}"; phys "$r"; done | sed '/^$/d' | sort -u)"
+  projects_raw="${PROJECTS_DIR%/}"
+  projects_phys="$(phys "$PROJECTS_DIR")"
+  is_owned_dir() {
+    printf '%s\n' "$owned_roots" | grep -Fxq -- "$1" && return 0
+    [ "$(basename "$1")" = skills ] || return 1
+    case "$(dirname "$(dirname "$1")")" in "$projects_raw"|"$projects_phys") return 0 ;; esac
+    return 1
+  }
+  WANTED="$(mktemp)"; REPOS="$(mktemp)"
+  trap 'rm -f "$WORK" "$WANTED" "$REPOS"' EXIT
+  while IFS="$(printf '\t')" read -r project skill src; do
+    [ -n "$project" ] && [ -f "$PROJECTS_DIR/$project/memory.md" ] && [ -f "$src/SKILL.md" ] || continue
+    rp="$(resolve_repo_path "$project" 2>/dev/null || true)"; [ -n "$rp" ] || continue
+    rp="$(phys "$rp")"; [ -n "$rp" ] || continue
+    while IFS= read -r sub; do printf '%s\n' "$rp/$sub/$skill" >> "$WANTED"; done < <(harness_subdirs)
+  done < "$WORK"
+  for mf in "$PROJECTS_DIR"/*/memory.md; do
+    [ -f "$mf" ] || continue
+    project="$(basename "$(dirname "$mf")")"
+    in_filter "$project" || continue
+    rp="$(resolve_repo_path "$project" 2>/dev/null || true)"; [ -n "$rp" ] || continue
+    rp="$(phys "$rp")"; [ -n "$rp" ] && printf '%s\n' "$rp" >> "$REPOS"
+  done
+  while IFS= read -r rp; do
+    [ -n "$rp" ] || continue
+    while IFS= read -r sub; do
+      for dst in "$rp/$sub"/*; do
+        [ -L "$dst" ] || continue
+        grep -Fxq -- "$dst" "$WANTED" && continue
+        tgt="$(readlink "$dst")"
+        [ "$(basename "$tgt")" = "$(basename "$dst")" ] || continue
+        case "$tgt" in /*) ;; *) tgt="$rp/$sub/$tgt" ;; esac
+        tdir="$(phys "$(dirname "$tgt")")"
+        [ -n "$tdir" ] || { tdir="$(dirname "$tgt")"; tdir="${tdir%/}"; }
+        is_owned_dir "$tdir" || continue
+        echo "unlink: $sub/$(basename "$dst") in $rp (no longer scoped)"
+        [ "$DRY_RUN" = 1 ] || rm "$dst"
+        unlinked=$((unlinked+1))
+      done
+    done < <(harness_subdirs)
+  done < <(sort -u "$REPOS")
+fi
+
 tag=""; [ "$DRY_RUN" = 1 ] && tag=" [dry-run]"
-echo "done: ${linked} linked, ${copied} copied, ${repaired} repaired, ${refreshed} refreshed, ${skipped} already-current/skipped, ${warned} warnings (harness: $HARNESS, mode: $MODE)${tag}"
+echo "done: ${linked} linked, ${copied} copied, ${repaired} repaired, ${unlinked} unlinked, ${refreshed} refreshed, ${skipped} already-current/skipped, ${warned} warnings (harness: $HARNESS, mode: $MODE)${tag}"
 if [ "$gitignore_reminder" = 1 ] && [ "$MODE" = "link" ]; then
   echo "reminder: linked skills point at the absolute store path (machine-local) — add the linked .claude/skills/<skill> and/or .agents/skills/<skill> entries to each repo's .gitignore, or use --mode copy for skills meant to be committed/shared."
 fi

@@ -64,4 +64,62 @@ out="$(bash "$LS" "$TARGET" 2>&1)"
 rc=0; [ -d "$TARGET/realdir" ] || rc=1
 assert_exit 0 "$rc" "a real directory is never pruned"
 
+# --- R3: scoped names get no global link, and a live owned one is removed ------
+mkdir -p "$MEM/skills/scoped-a" "$MEM/.skill-cache/scoped-b"
+printf '# a\n' > "$MEM/skills/scoped-a/SKILL.md"
+printf '# b\n' > "$MEM/.skill-cache/scoped-b/SKILL.md"
+printf '# skills.scope\nscoped-a\tproj\nscoped-b\tproj\n' > "$MEM/.skill-cache/skills.scope"
+
+T2="$MEM/target2"
+mkdir -p "$T2"
+out="$(bash "$LS" "$T2" 2>&1)"
+assert_not_file "$T2/scoped-a" "no global link for a scoped authored name"
+assert_not_file "$T2/scoped-b" "no global link for a scoped remote name"
+assert_eq "$MEM/skills/alpha" "$(readlink "$T2/alpha")" "unscoped names still link"
+
+ln -s "$MEM/skills/scoped-a" "$T2/scoped-a"
+ln -s "$MEM/.skill-cache/scoped-b" "$T2/scoped-b"
+foreign="$(new_sandbox)"
+mkdir -p "$foreign/other/scoped-c"
+printf '# scoped-c\n' > "$foreign/other/scoped-c/SKILL.md"
+printf 'scoped-c\tproj\n' >> "$MEM/.skill-cache/skills.scope"
+ln -s "$foreign/other/scoped-c" "$T2/scoped-c"
+mkdir -p "$foreign/skills/scoped-d"
+printf '# scoped-d\n' > "$foreign/skills/scoped-d/SKILL.md"
+printf 'scoped-d\tproj\n' >> "$MEM/.skill-cache/skills.scope"
+ln -s "$foreign/skills/scoped-d" "$T2/scoped-d"
+
+out="$(bash "$LS" --dry-run "$T2" 2>&1)"
+assert_contains "$out" "unlink: scoped-a" "dry-run reports the stale scoped link"
+rc=0; [ -L "$T2/scoped-a" ] || rc=1
+assert_exit 0 "$rc" "dry-run leaves the scoped link in place"
+
+out="$(bash "$LS" "$T2" 2>&1)"
+assert_contains "$out" "unlink: scoped-a" "removes a live owned link for a scoped authored name"
+assert_contains "$out" "unlink: scoped-b" "removes a live owned link for a scoped remote name"
+rc=0; [ -L "$T2/scoped-a" ] || rc=1
+assert_exit 1 "$rc" "scoped authored link is gone"
+rc=0; [ -L "$T2/scoped-b" ] || rc=1
+assert_exit 1 "$rc" "scoped remote link is gone"
+rc=0; [ -L "$T2/scoped-c" ] || rc=1
+assert_exit 0 "$rc" "a foreign link for a scoped name is left alone"
+rc=0; [ -L "$T2/scoped-d" ] || rc=1
+assert_exit 0 "$rc" "a link into another tree's skills/ dir is left alone"
+assert_not_contains "$out" "unlink: scoped-d" "a foreign skills/ link is not reported as unlinked"
+rm -rf "$foreign"
+
+# Same tree, different spelling: alias symlink, doubled slash, relative target.
+mkdir -p "$MEM/skills/scoped-e" "$MEM/skills/scoped-f" "$MEM/skills/scoped-g"
+for n in e f g; do printf '# %s\n' "$n" > "$MEM/skills/scoped-$n/SKILL.md"; printf 'scoped-%s\tproj\n' "$n" >> "$MEM/.skill-cache/skills.scope"; done
+alias="$(new_sandbox)"; rm -rf "$alias"; ln -s "$MEM" "$alias"
+ln -s "$alias/skills/scoped-e" "$T2/scoped-e"
+ln -s "$MEM//skills/scoped-f" "$T2/scoped-f"
+ln -s "../skills/scoped-g" "$T2/scoped-g"
+out="$(bash "$LS" "$T2" 2>&1)"
+for n in e f g; do
+    rc=0; [ -L "$T2/scoped-$n" ] || rc=1
+    assert_exit 1 "$rc" "owned link spelled differently (scoped-$n) is removed"
+done
+rm -f "$alias"
+
 finish

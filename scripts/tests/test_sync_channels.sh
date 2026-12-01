@@ -458,6 +458,8 @@ py_out="$(cd "$PYF" && PATH="$SYNC_PY39:$SYNC_TOOLS" MEMORY_DIR="$PYF" AI_MEMORY
 set -e
 assert_exit 0 "$py_rc" "python3 3.9: sync without --update passes the preflight"
 assert_not_contains "$py_out" "python3 >=" "python3 3.9: sync without --update prints no python abort"
+assert_contains "$py_out" "skipping resolve" "python3 3.9: sync without --update warns that the scope resolve is skipped"
+assert_not_file "$PYF/resolve-ran.txt" "python3 3.9: sync without --update does not run resolve"
 # 3.11 stub (tomllib probe passes) + --update + skills.toml: preflight does not abort
 SYNC_PY311="$ROOT/py311-bin"; mkdir -p "$SYNC_PY311"
 sed -e 's/\[ 9 -lt/[ 11 -lt/g' -e 's/3\.9\.6/3.11.0/' "$SYNC_PY39/python3" > "$SYNC_PY311/python3"
@@ -466,6 +468,12 @@ set +e
 py_out="$(cd "$PYF" && PATH="$SYNC_PY311:$SYNC_TOOLS" MEMORY_DIR="$PYF" AI_MEMORY_CHANNEL=release "$PY_BASH" scripts/sync-system.sh --update 2>&1)"; py_rc=$?
 set -e
 assert_not_contains "$py_out" "--update needs python3" "python3 3.11: --update with skills.toml passes the tomllib preflight"
+rm -f "$PYF/resolve-ran.txt"
+set +e
+py_out="$(cd "$PYF" && PATH="$SYNC_PY311:$SYNC_TOOLS" MEMORY_DIR="$PYF" AI_MEMORY_CHANNEL=release "$PY_BASH" scripts/sync-system.sh 2>&1)"; py_rc=$?
+set -e
+assert_exit 0 "$py_rc" "python3 3.11: sync without --update exits 0"
+assert_file "$PYF/resolve-ran.txt" "sync without --update still resolves, so project scopes refresh"
 git -C "$PYF" checkout -q "$py_branch" 2>/dev/null || true
 rm -f "$PYF/skills.toml"
 run_sync_channel "$PYF" release >/dev/null 2>&1
