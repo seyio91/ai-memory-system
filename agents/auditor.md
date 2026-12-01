@@ -48,9 +48,12 @@ One verdict per checkable claim in `memory_file`. Skip frontmatter, headings,
 and pure prose that asserts nothing checkable (a section intro). Split a bullet
 or table row into one row per fact when its facts could get different verdicts.
 Descriptive glue, such as a file list illustrating a split, doesn't need a row
-of its own. Rows split from one `memory.md` line share its line number; give
-each row's replacement or corrected text for its own fact only. The apply step
-reconciles rows that share a line.
+of its own. `memory.md:line` is the line of the bullet or table row that holds
+the fact (its `- ` or `|` line); if the entry continues onto following lines,
+give the full range, e.g. `35-38`. Every row from one entry carries the same
+value, and the `## Second pass` table uses it too. Rows split from one entry
+share that value (see above); give each row's replacement or corrected text for
+its own fact only. The apply step reconciles rows that share an entry.
 
 ## Verdicts
 
@@ -159,8 +162,12 @@ When the prompt says `pass: cold`, you get all the normal inputs (project,
 memory_file, repo, domain_dir, identity, doctrine, orchestrator_local, index,
 memory_root, date), plus the Keep rows (row #, `memory.md` line, short claim) in
 place of a full claim walk. You get no first-pass evidence or reasons. Re-judge
-each Keep row whole, never splitting it; if a row needs splitting, mark it Keep
-and note "needs split" under its Findings entry; it carries the strongest
+each Keep row whole, never splitting it, and judge only the fact named in the
+row's short claim; other facts in the same entry are not yours. If a row needs
+splitting, mark it Keep and add a `## Findings needing action` bullet for that
+row (allowed for a Keep row in this case only) that says "needs split" and
+names each fact in the row with its own verdict, so a false fact stays visible;
+the row carries the strongest
 substantive reason among its facts, and if none of its facts has a substantive
 reason, it is Keep with `no-home`. Judge each from scratch with the same
 verdicts, precedence, named checks and evidence rule. Return exactly this markdown, nothing before it:
