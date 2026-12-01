@@ -7,6 +7,10 @@
 
 ## Active
 
+### Guard the Agent tool's model against the configured executor role → [plan](plans/agent-model-guard.md)
+- [x] P1 — Guard script and its tests — a25d597, validated READY round 1
+- [x] P2 — Install wiring, docs, changelog (needs: P1) — f17ed5a, 19d6fd9, c5a68a7; Opus final PR-READY round 2; nits dd6d6f3; PR #161
+
 ### Domain files: apply the 2026-11-19 audit → [plan](archive/plans/domain-files-apply-the-2026-11-19-audit.md)
 - [x] P1 — Wrong-today fixes
 - [x] P2 — Deprecate secrets and agent-sandboxing (needs: P1)
