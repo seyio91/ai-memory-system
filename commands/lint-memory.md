@@ -14,22 +14,33 @@ A1 — resolve inputs. `<project>` is required; if missing, list `~/.claude-memo
    MEMORY_DIR=~/.claude-memory bash -c 'source ~/.claude-memory/scripts/_lib.sh; resolve_repo_path "$1"' _ <project>
    ```
    Non-zero exit or empty output → name the project's `repo_path` (or say it's absent) and tell the user to fix it or `/pin` from the checkout.
+4. Resolve absolute paths under `~/.claude-memory`: `identity` (`identity.md`), `doctrine` (`doctrine/orchestrator.md`), `orchestrator_local` (`orchestrator.local.md` — only if it exists, else omit), `index` (`index.md`), `memory_root` (the root dir itself).
 
 A2 — dispatch. Resolve the plane with `bash ~/.claude-memory/scripts/executor.sh --role validate --which`:
 - `subagent` / `subagent:<model>` → the `Agent` tool with `subagent_type: auditor` and the named model (`sonnet` if it prints bare `subagent`). Always name the model: the agent definition carries none. If the `auditor` type isn't available in this session (it is linked by `install.sh`), fall back to `general-purpose` with the model printed by `scripts/executor.sh --role task --which` (`sonnet` if it prints bare `subagent`); the audit then runs on that model. Tell it to read `~/.claude-memory/agents/auditor.md` as its full instructions, and that it must not use Write, Edit or NotebookEdit.
 - `cli:<name>` → `bash ~/.claude-memory/scripts/executor.sh --role validate --run --brief auditor --clean "<prompt>"`, as a background task. `--brief auditor` prepends the auditor brief instead of the validator's. `--clean` makes the output just the agent's final message, not a transcript.
 
-The prompt names the brief's inputs — `project`, `memory_file` (absolute), `repo` (from A1), `domain_dir` (absolute), `date` (today, from the identity injection) — and pastes the deny-list from `~/.claude-memory/scripts/deny-list.txt` (+ `deny-list.local.txt`). Nothing else: the brief is the single source of the audit rules.
+The prompt names the brief's inputs — `project`, `memory_file` (absolute), `repo` (from A1), `domain_dir` (absolute), `identity`, `doctrine`, `orchestrator_local` (if present), `index`, `memory_root` (all from A1), `date` (today, from the identity injection) — and pastes the deny-list from `~/.claude-memory/scripts/deny-list.txt` (+ `deny-list.local.txt`). Nothing else: the brief is the single source of the audit rules.
 
-A3 — write the report. If the agent returned no `| # |` table, say so and write nothing. Otherwise take its markdown and write it **byte-for-byte** — never condense, reformat or summarise evidence cells, since the evidence is the audit — to `~/.claude-memory/projects/<project>/audits/audit-<date>.md`. If that file exists, suffix `-2`, `-3`. Do not edit `memory.md` or any other file: acting on findings is a separate trim.
+A3 — write the report. If the agent returned no `| # |` table, say so and write nothing. Otherwise take its markdown and write it **byte-for-byte** — never condense, reformat or summarise evidence cells, since the evidence is the audit — to `~/.claude-memory/projects/<project>/audits/audit-<date>.md`. If that file exists, suffix `-2`, `-3`. Do not edit `memory.md` or any other file here: acting on findings is A6.
 
-A4 — check evidence. List the rows whose evidence does not start with a backticked command, excluding Unverified rows (the brief lets those describe what was tried):
+A3b — cold pass. Collect the report's Keep rows (row #, `memory.md:line`, short claim). If there are none, skip this step and note "no Keep rows; cold pass skipped". Otherwise dispatch the auditor again exactly as in A2 — same plane, same model, same inputs — adding `pass: cold` and the Keep rows, and none of the first pass's evidence or reasons. Append its output (`repo:` header, `## Second pass` table, its `## Findings needing action`, `## Obstacles encountered`) to the same report **byte-for-byte**, without altering the first table. If it returned no `## Second pass` table, say so and append nothing.
+
+A4 — check evidence. Run on both tables (first pass; `## Second pass` after A3b). List the rows whose evidence does not start with a backticked command, excluding Unverified rows (the brief lets those describe what was tried):
 ```
-grep '^| [0-9]' <report> | grep -vE '\| (Keep|Wrong|Stale|Derivable|Move|Unverified) \| `' | grep -v '| Unverified |' | cut -d'|' -f2
+grep '^| [0-9]' <report> | grep -vE '\| (Keep|Wrong|Stale|Derivable|Duplicate|Condense|Move|Unverified) \| `' | grep -v '| Unverified |' | cut -d'|' -f2
 ```
-Don't edit the report. Each listed row is weak evidence: the verdict rests on a described command. It is acceptable only if it still shows the deciding output.
+Cold rows reuse first-pass row numbers, so state for each listed row which table it came from (first pass / second pass; a row after the `## Second pass` heading is second pass). Don't edit the report. Each listed row is weak evidence: the verdict rests on a described command. It is acceptable only if it still shows the deciding output.
 
-A5 — report back in at most 6 lines: the report path, the `claims:` counts line, the Wrong / Stale findings by line number, and the weak-evidence row numbers from A4 (or "none").
+A5 — report back in at most 8 lines: the report path, the `claims:` counts line, the Wrong / Stale findings by line number, the weak-evidence rows from A4 with their table (or "none"), the count of Keep rows tagged `no-home`, the rows where the second pass disagrees with the first (row #, first -> second verdict), and the needs-split rows with each part-fact's verdict. Then offer A6.
+
+A6 — apply. Only when the user picks row numbers; never automatic. The orchestrator edits, not the auditor.
+1. Effective verdict per picked row: the first-pass verdict, or the second-pass verdict where the passes disagree and the user picks which. Accept only Wrong / Stale / Derivable / Duplicate / Condense / Move; refuse Keep and Unverified rows — those facts are never removed — except a Keep row whose Findings bullet says "needs split", which goes to item 2 (its Keep facts stay; only facts the bullet gives a removable verdict backed by a backticked command may go; a part-fact verdict without one is treated as Keep). Show each accepted row's proposed edit (corrected fact, replacement text or Move home, taken from either pass's `## Findings needing action`) and apply nothing the user has not picked.
+2. A `memory.md` line or line range that any other row's line or range overlaps, or that carries more than one row (first or cold pass) — including cold Keep rows with "needs split" Findings bullets — is never edited automatically. Show the line, every row on it with its verdict, and a proposed whole-line text that keeps every Keep and Unverified fact; apply only after the user confirms.
+3. Back up first: copy `memory.md` to `~/.claude-memory/projects/<project>/audits/memory-<date>.bak.md` (suffix `-2`, `-3` if it exists). No edit before the copy exists.
+4. Before editing, check each cited line or range still holds the row's claim; if `memory.md` changed since the audit, stop and say which rows no longer match. Edit bottom-up by line — confirmed item-2 edits sorted in with the rest — so earlier line numbers stay valid; a range row (`35-38`) is replaced or deleted as a whole: Wrong / Stale -> corrected fact; Derivable / Duplicate -> delete the line; Condense -> replacement text; Move -> delete from `memory.md` and append to the named home. Create a new domain file only after explicit confirmation.
+5. If a domain file was touched, run `bash ~/.claude-memory/scripts/regenerate-index.sh`.
+6. Run `bash ~/.claude-memory/scripts/check-memory-size.sh --file <memory.md>` and `bash ~/.claude-memory/scripts/lint-memory.sh`; report the results and the backup path.
 
 ## Lint mode (default)
 

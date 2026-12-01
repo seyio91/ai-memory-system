@@ -103,8 +103,12 @@ lines under 40 bytes and table headers.
 **Audits.** `/lint-memory --audit <project>` checks every claim in a project's `memory.md`
 against its repo and read-only APIs, using the brief in [`agents/auditor.md`](../agents/auditor.md),
 and writes `projects/<project>/audits/audit-YYYY-MM-DD.md`: one verdict per claim (Wrong / Stale /
-Derivable / Move / Keep / Unverified), each with the command and output behind it. An audit edits
-nothing; acting on it is a separate trim. Reports live in `audits/`, not `investigations/`, because
+Derivable / Duplicate / Condense / Move / Keep / Unverified), each with the command and output behind
+it; a Keep names why the fact would be rediscovered without the line. A second, cold pass re-judges
+the Keep rows without the first pass's evidence and is appended as `## Second pass`. The audit
+itself edits nothing. The apply step then edits `memory.md` only for rows the user picks (the user's
+pick wins where the passes disagree), after a backup to `audits/memory-YYYY-MM-DD.bak.md`; a line
+carrying several rows is rewritten only on confirmation. Reports live in `audits/`, not `investigations/`, because
 they are not tied to a task.
 
 **Optional `## Related Projects`.** The template carries a commented-out `## Related Projects` block after the other sections. Uncomment it only when this project's work spans into others; it holds the relationship table described in [Cross-project relationships](workflow.md#cross-project-relationships). Because it's HTML-commented in the template, it stays inert for the lint section check until you uncomment it.
