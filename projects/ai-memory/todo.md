@@ -7,7 +7,7 @@
 
 ## Active
 
-### Agent model comes from the role config, not agent frontmatter → [plan](plans/agent-model-from-role-config.md)
+### Agent model comes from the role config, not agent frontmatter → [plan](archive/plans/agent-model-from-role-config.md)
 - [x] P1 — Model from role config — 5bfab35, PR #162 (merged 58ba7b1)
 
 ### Guard the Agent tool's model against the configured executor role → [plan](archive/plans/agent-model-guard.md)
