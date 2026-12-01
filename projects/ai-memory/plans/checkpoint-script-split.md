@@ -31,7 +31,7 @@ Move `/checkpoint`'s mechanical rules (match, rank, merge duplicates, lookups, r
 - R4 [parity] Match/rank/merge/write behaviour equals the prose rules 1–13 and Step 4 — fixture cases built from `docs/file-formats.md` "Why the `/checkpoint` rules" worked examples plus the #153 duplicate-merge case, each asserting exact expected `working.md` output.
 - R5 [parity] Entries not written or merged stay byte-identical; `## Cross-project learnings` untouched — vs `29c0ad0` fixture outputs.
 - R6 [acceptance] Lookups (`gh pr view`, `taskctl get`, `todo.md` boxes, plan `status:`) run in `prepare`; a failing lookup yields `(state unknown)`, never an error exit; prior annotations are replaced, not stacked. Tests stub `gh`/`taskctl` on PATH (hermetic).
-- R7 [acceptance] `apply` stdout carries the Step 5 report: per-entry path/heading/summary/merged duplicates, side items with no home, and the over-window `/checkpoint-archive` hint (`AI_MEMORY_CHECKPOINT_WINDOW`, default 5).
+- R7 [acceptance] `apply` stdout carries the Step 5 report: per-entry path/heading/summary/merged duplicates, and side items with no home. No over-window `/checkpoint-archive` hint: `AI_MEMORY_CHECKPOINT_WINDOW` was retired by `cut-session-start-context` Phase 4 (only the latest checkpoint is injected).
 - R8 [acceptance] `commands/checkpoint.md` drops the Steps 2–4 rules in favour of prepare → digest → apply + digest schema + Step 3a; `codex-mem-checkpoint.sh --for-codex` emits `prepare` output and the apply instruction; interactive `$EDITOR` mode unchanged.
 - R9 [acceptance] `bash scripts/run-tests.sh` green (full run); touched shell passes `/bin/bash -n` and runs under `PATH="/usr/bin:/bin:$PATH" /bin/bash`; `docs/scripts.md` lists the script and `check-docs.sh` passes; `changelog.d/<id>.feature.md` present.
 
@@ -95,4 +95,3 @@ Move `/checkpoint`'s mechanical rules (match, rank, merge duplicates, lookups, r
 - Python suite discovery in `run-tests.sh` targets `taskprovider/tests`; tests here are bash-driven to land in the tests stage without rewiring.
 - [feasibility CAUTION] Phase 3's live `/checkpoint` Verify has no dry-run form; Step 3a can append to an active initiative's `## Decision stream` unasked. Run it with no active initiative touching ai-memory, or with an overridden working path + initiatives root.
 - [feasibility note] Shared parser fixture pins `checkpoint-archive.sh` too — `scripts/tests/test_checkpoint_archive.sh` added to Phase 1 Files touched.
-- [feasibility note] `check-docs.sh` follows `source` chains from the "Used by" script only — a `docs/scripts.md` row for `AI_MEMORY_CHECKPOINT_WINDOW` must name the file that actually reads it (`checkpoint.py`), or the wrapper reads it.
