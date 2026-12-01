@@ -4,6 +4,12 @@
 > Large items link to a plan under `plans/`.
 > Tick boxes in place when done. When all items here are checked (or the orchestrator decides to roll), snapshot this file to `archive/todos/YYYY-MM-DD-<slug>.md` and reset.
 > A phase that depends on another carries `(needs: Pn)`, mirrored from the plan's `**Depends:**` line — this file is what gets read on resume, so order must be legible here and not only in the plan. No annotation means independent and safe to run in parallel.
+### Skill-audit fixes 1–17 on local skills → [plan](archive/plans/skill-audit-local-fixes.md)
+- [x] P1 — kyverno skills (gitignored, no commit)
+- [x] P2 — review/okta/scan skills (project-scan rides P4 PR)
+- [x] P3 — dashboard/scrape/orchestration skills (gitignored, no commit)
+- [x] P4 — tracked skills via PR (design-brainstorm, skill-audit) — 117747b; targeted tests green (full suite deferred, Defender load), PR #165
+
 
 ## Active
 
