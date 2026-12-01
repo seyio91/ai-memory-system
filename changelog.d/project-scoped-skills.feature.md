@@ -5,3 +5,6 @@
   global link for a scoped skill and removes a stale one it owns, and
   `sync-project-skills.sh` links it into each listed project's repo. `install.sh` and
   `sync-system.sh` run that sync after linking, and a failure there only warns.
+  Dropping a project from `projects` removes that repo's link on the next sync, and
+  `sync-system.sh` now runs a cached `resolve-skills.sh` on every sync (`--update` still
+  re-fetches), so scope edits apply without `--update`.

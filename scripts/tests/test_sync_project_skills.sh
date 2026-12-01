@@ -150,4 +150,47 @@ out="$(run --harness claude left)"
 assert_not_contains "$out" "WARN: left/left-s" "an empty project-local dir is not a clash"
 assert_eq "$MEM/skills/left-s" "$(readlink "$ROOT/leftrepo/.claude/skills/left-s")" "scoped skill still links past an empty project-local dir"
 
+# --- prune: dropping a project from the scope removes only our stale link ---
+mkdir -p "$ROOT/prA" "$ROOT/prB" "$MEM/skills/pr-s" "$ROOT/elsewhere/skills/pr-f"
+mk_project prA prA
+mk_project prB prB
+printf '# pr\n' > "$MEM/skills/pr-s/SKILL.md"
+printf '# foreign\n' > "$ROOT/elsewhere/skills/pr-f/SKILL.md"
+cp "$MEM/.skill-cache/skills.scope" "$MEM/.skill-cache/skills.scope.bak"
+printf 'pr-s\tprA\npr-s\tprB\n' >> "$MEM/.skill-cache/skills.scope"
+run --harness all prA prB >/dev/null
+ln -s "$ROOT/elsewhere/skills/pr-f" "$ROOT/prB/.claude/skills/pr-f"
+ln -s "../../../../nowhere/skills/pr-gone" "$ROOT/prB/.claude/skills/pr-gone"
+mkdir -p "$ROOT/prB/.claude/skills/real-dir"
+cp "$MEM/.skill-cache/skills.scope.bak" "$MEM/.skill-cache/skills.scope"
+printf 'pr-s\tprA\n' >> "$MEM/.skill-cache/skills.scope"
+out="$(run --dry-run --harness all prB)"
+assert_contains "$out" "unlink: .claude/skills/pr-s" "dry-run reports the stale per-repo link"
+assert_file "$ROOT/prB/.claude/skills/pr-s" "dry-run keeps the stale link"
+out="$(run --harness all)"
+for h in .claude/skills .agents/skills; do
+    rc=0; [ -L "$ROOT/prB/$h/pr-s" ] || rc=1
+    assert_exit 1 "$rc" "stale scoped link removed from prB $h"
+    assert_eq "$MEM/skills/pr-s" "$(readlink "$ROOT/prA/$h/pr-s")" "still-scoped link kept in prA $h"
+done
+rc=0; [ -L "$ROOT/prB/.claude/skills/pr-f" ] || rc=1
+assert_exit 0 "$rc" "a link into another tree's skills/ is left alone"
+rc=0; [ -L "$ROOT/prB/.claude/skills/pr-gone" ] || rc=1
+assert_exit 0 "$rc" "a dangling link outside our roots is left alone"
+assert_file "$ROOT/prB/.claude/skills/real-dir" "a real dir is left alone"
+assert_eq "$MEM/projects/relproj/skills/relproj-skill" "$(readlink "$ROOT/myrepo/.claude/skills/relproj-skill")" "project-local links survive a full prune"
+out="$(run --harness all)"
+assert_contains "$out" "0 unlinked" "prune is idempotent"
+
+# a repo shared with a filtered-out project keeps that project's links
+mkdir -p "$ROOT/shared" "$MEM/skills/sh-s"
+mk_project shX shared
+mk_project shY shared
+printf '# sh\n' > "$MEM/skills/sh-s/SKILL.md"
+printf 'sh-s\tshX\n' >> "$MEM/.skill-cache/skills.scope"
+run --harness claude shX >/dev/null
+out="$(run --harness claude shY)"
+assert_not_contains "$out" "unlink: .claude/skills/sh-s" "filtered run keeps a shared repo's link for another project"
+assert_file "$ROOT/shared/.claude/skills/sh-s" "shared repo link survives"
+
 finish
