@@ -55,10 +55,15 @@ TARGET="${TARGET:-$HOME/.claude/skills}"
 
 mkdir -p "$TARGET"
 
-linked=0 skipped=0 repaired=0
+SCOPE_FILE="$(skill_cache_dir)/skills.scope"
+scoped_names=""
+[ -f "$SCOPE_FILE" ] && scoped_names="$(awk -F '\t' '/^#/{next} NF>=2{print $1}' "$SCOPE_FILE" | sort -u)"
+
+linked=0 skipped=0 repaired=0 unscoped=0
 while IFS= read -r d; do
   [ -n "$d" ] || continue
   name="$(basename "$d")"
+  if [ -n "$scoped_names" ] && printf '%s\n' "$scoped_names" | grep -Fxq -- "$name"; then continue; fi
   src="$d"
   dst="$TARGET/$name"
 
@@ -78,6 +83,23 @@ while IFS= read -r d; do
   [ "$DRY_RUN" = 1 ] || ln -s "$src" "$dst"
   linked=$((linked+1))
 done < <(list_skill_dirs)
+
+# A scoped name must have no global link. Remove a live one only when it is ours:
+# its target sits directly under skills/ or .skill-cache/ with a matching basename.
+# Dangling links are left to the prune below.
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  dst="$TARGET/$name"
+  [ -L "$dst" ] && [ -e "$dst" ] || continue
+  tgt="$(readlink "$dst")"
+  case "$(basename "$(dirname "$tgt")")" in skills|.skill-cache) ;; *) continue ;; esac
+  [ "$(basename "$tgt")" = "$name" ] || continue
+  echo "unlink: $name (project-scoped)"
+  [ "$DRY_RUN" = 1 ] || rm "$dst"
+  unscoped=$((unscoped+1))
+done <<EOF
+$scoped_names
+EOF
 
 # Matches on shape (dangling + target directly under skills/ or .skill-cache/
 # + basename == link name) rather than against the *current* store roots: a
@@ -112,4 +134,4 @@ for dst in "$TARGET"/*; do
 done
 
 tag=""; [ "$DRY_RUN" = 1 ] && tag=" [dry-run]"
-echo "done: ${linked} linked, ${repaired} repaired, ${pruned} pruned, ${skipped} already-current (target: $TARGET)${tag}"
+echo "done: ${linked} linked, ${repaired} repaired, ${unscoped} unlinked, ${pruned} pruned, ${skipped} already-current (target: $TARGET)${tag}"

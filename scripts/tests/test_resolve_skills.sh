@@ -153,4 +153,66 @@ assert_contains "$out" "would-fetch" "--dry-run reports intent"
 set +e; [ -e "$MEM/.skill-cache/remote-sub" ]; e=$?; set -e
 assert_exit 1 "$e" "--dry-run wrote nothing to the cache"
 
+# --- R3: project scope (scoped remote + scoped authored) ------------------------
+TAB="$(printf '\t')"
+rm -rf "$MEM/.skill-cache"
+mkdir -p "$MEM/skills/auth-scoped"
+printf -- '---\nname: auth-scoped\ndescription: authored scoped skill.\n---\n# a\n' > "$MEM/skills/auth-scoped/SKILL.md"
+manifest <<EOF
+[[skills]]
+name     = "remote-sub"
+url      = "file://$REPO"
+ref      = "$BRANCH"
+path     = "pkg/remote-sub"
+projects = ["projA", "projB"]
+
+[[skills]]
+name     = "auth-scoped"
+projects = ["projA"]
+EOF
+run "$RS"
+assert_exit 0 "$code" "scoped remote + scoped authored resolve -> exit 0"
+SCOPE="$MEM/.skill-cache/skills.scope"
+assert_file "$SCOPE" "scope file written beside the lock"
+rows="$(grep -v '^#' "$SCOPE")"
+assert_contains "$rows" "remote-sub${TAB}projA" "scope row: remote skill, first project"
+assert_contains "$rows" "remote-sub${TAB}projB" "scope row: remote skill, second project"
+assert_contains "$rows" "auth-scoped${TAB}projA" "scope row: authored skill"
+assert_eq "3" "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" "one row per name/project pair"
+lock="$(cat "$MEM/.skill-cache/skills.lock")"
+assert_contains "$lock" "remote-sub" "scoped remote is still locked"
+assert_not_contains "$lock" "auth-scoped" "url-less authored entry never reaches the lock"
+assert_eq "6" "$(grep -v '^#' "$MEM/.skill-cache/skills.lock" | awk -F '\t' '{print NF}' | sort -u | tr -d ' ')" "lock keeps its 6 columns"
+assert_not_file "$MEM/.skill-cache/auth-scoped" "authored entry is never fetched into the cache"
+
+# the scope file is rewritten on every resolve
+manifest <<EOF
+[[skills]]
+name = "remote-sub"
+url  = "file://$REPO"
+ref  = "$BRANCH"
+path = "pkg/remote-sub"
+EOF
+run "$RS"
+assert_exit 0 "$code" "unscoped re-resolve -> exit 0"
+assert_not_contains "$(grep -v '^#' "$SCOPE")" "remote-sub" "scope file rewritten with the scope removed"
+
+# --- R4: url-less entry errors --------------------------------------------------
+manifest <<EOF
+[[skills]]
+name     = "no-such-authored"
+projects = ["projA"]
+EOF
+run "$RS"
+assert_exit 1 "$code" "url-less entry with no skills/<name> dir -> exit 1"
+assert_contains "$out" "skills/no-such-authored does not exist" "names the missing authored dir"
+
+manifest <<EOF
+[[skills]]
+name = "auth-scoped"
+EOF
+run "$RS"
+assert_exit 1 "$code" "url-less entry without projects -> exit 1"
+assert_contains "$out" "needs projects" "says projects is required"
+
 finish

@@ -44,7 +44,9 @@ cd ~/.claude-memory
   `~/.claude/commands`), `skill` wraps each command as a `SKILL.md` into `skills_dir`
   (Codex/Antigravity `~/.agents/skills`), `doc` renders a reference, `none`,
 - fans the bundled `skills/` (and Claude-shaped `agents/`) into each manifest's `skills_dir`
-  via `scripts/link-skills.sh` / `link-agents.sh`,
+  via `scripts/link-skills.sh` / `link-agents.sh`, then links skills scoped with
+  `projects = [...]` in `skills.toml` (and `projects/<p>/skills/`) into each listed
+  project's repo via `scripts/sync-project-skills.sh` (a failure there only warns),
 - links the clone to `$MEMORY_DIR`, stamps `config.local.sh`, seeds `identity.md` /
   `index.md` from their `*.template.md` if missing, and seeds an empty
   `orchestrator.local.md` overlay if missing (nothing seeds it from a template —

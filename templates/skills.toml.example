@@ -12,6 +12,11 @@
 #   recurse (optional bool) — expand every SKILL.md under path as its own skill
 #   prefix  (optional) — prepend to recursed skill names; collision escape hatch
 #   exclude (optional list) — container-relative globs to omit from recurse
+#   projects (optional list) — scope the skill to these projects: no global link, and
+#            sync-project-skills.sh links it into each project's repo instead
+#
+# An entry WITHOUT url is an authored skill from skills/<name>; it declares scope only,
+# so it requires projects and an existing skills/<name> dir, and is never fetched.
 
 [[skills]]
 name = "bkt"
@@ -83,3 +88,18 @@ path = "skills/grafana-lgtm/prometheus"
 # url  = "git@github.com:seyio91/agent-skills.git"
 # ref  = "main"
 # path = "terraform-example-gen"
+
+# Example — scope a remote skill to projects (linked only inside their repos):
+#
+# [[skills]]
+# name     = "prometheus"
+# url      = "https://github.com/grafana/skills.git"
+# ref      = "main"
+# path     = "skills/grafana-lgtm/prometheus"
+# projects = ["platform", "sandbox"]
+
+# Example — scope an authored skill (skills/my-skill) to projects; no url:
+#
+# [[skills]]
+# name     = "my-skill"
+# projects = ["platform"]

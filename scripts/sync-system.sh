@@ -510,5 +510,9 @@ fi
 step "Re-installing features (install.sh)"
 bash "$REPO_ROOT/install.sh"
 
+step "Project-scoped skills"
+bash "$REPO_ROOT/scripts/sync-project-skills.sh" \
+  || info "WARN: sync-project-skills.sh failed (see above) — continuing"
+
 step "Sync complete"
 info "Slash commands are loaded at session start — restart/reconnect to pick up new ones."

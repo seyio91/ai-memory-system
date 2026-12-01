@@ -97,4 +97,34 @@ assert_contains "$out" "MEMORY_ROOT is deprecated" "…and prints a deprecation 
 out="$(MEMORY_ROOT="$MEM" MEMORY_DIR="$ROOT" bash "$SYNC" --harness claude --list relproj 2>&1)"
 assert_contains "$out" "relproj/relproj-skill" "MEMORY_ROOT takes precedence over MEMORY_DIR"
 
+# --- R3/R4: the scope file is a second source ---------------------------------
+mkdir -p "$ROOT/scoperepoA" "$ROOT/scoperepoB"
+mk_project scopeA scoperepoA
+mk_project scopeB scoperepoB
+mk_project scopenorepo does-not-exist-anywhere
+mkdir -p "$MEM/skills/auth-s" "$MEM/.skill-cache/rem-s"
+printf '# auth\n' > "$MEM/skills/auth-s/SKILL.md"
+printf '# rem\n' > "$MEM/.skill-cache/rem-s/SKILL.md"
+printf '# skills.scope\nauth-s\tscopeA\nauth-s\tscopeB\nrem-s\tscopeA\nauth-s\tnosuchproject\nauth-s\tscopenorepo\n' > "$MEM/.skill-cache/skills.scope"
+
+out="$(run --dry-run --harness all scopeA)"
+assert_contains "$out" "link: scopeA/auth-s -> .claude/skills" "dry-run reports the authored claude link"
+assert_contains "$out" "link: scopeA/rem-s -> .agents/skills" "dry-run reports the remote codex link"
+assert_not_file "$ROOT/scoperepoA/.claude/skills/auth-s" "dry-run writes no scoped link"
+
+set +e; out="$(run --harness all)"; code=$?; set -e
+assert_exit 0 "$code" "scoped sync exits 0 despite unknown and unresolvable projects"
+for h in .claude/skills .agents/skills; do
+    assert_eq "$MEM/skills/auth-s" "$(readlink "$ROOT/scoperepoA/$h/auth-s")" "authored scoped skill linked into scopeA $h"
+    assert_eq "$MEM/.skill-cache/rem-s" "$(readlink "$ROOT/scoperepoA/$h/rem-s")" "remote scoped skill linked into scopeA $h"
+    assert_eq "$MEM/skills/auth-s" "$(readlink "$ROOT/scoperepoB/$h/auth-s")" "authored scoped skill linked into scopeB $h"
+done
+assert_not_file "$ROOT/scoperepoB/.claude/skills/rem-s" "a skill is not linked into a project it does not list"
+assert_contains "$out" "nosuchproject" "unknown project is named"
+assert_contains "$out" "WARN: nosuchproject" "unknown project warns"
+assert_contains "$out" "WARN: scopenorepo — cannot resolve" "project with no resolvable repo warns"
+
+out="$(run --harness claude --list scopeA)"
+assert_contains "$out" "scopeA/auth-s -> $ROOT/scoperepoA/.claude/skills/auth-s" "--list shows scoped targets"
+
 finish

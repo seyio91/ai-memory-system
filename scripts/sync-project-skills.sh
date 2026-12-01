@@ -9,6 +9,11 @@
 # Source of truth (per-project, path == scope):
 #   <memory>/projects/<project>/skills/<skill>/SKILL.md
 #
+# Second source: the scope file written by resolve-skills.sh from skills.toml
+# `projects = [...]` (<cache>/skills.scope, one name<TAB>project row per pair). The
+# skill is read from <memory>/skills/<name> (authored) or <cache>/<name> (remote).
+# An unknown project or one with no resolvable repo warns and is skipped.
+#
 # Each project's repo is resolved from its memory.md `repo_path:` via the shared
 # resolve_repo_path (in _lib.sh): repo_path is relative to AI_MEMORY_PROJECTS_ROOT,
 # or the `$MEMORY_DIR` sentinel for the self-referential meta-project, with the
@@ -101,14 +106,28 @@ in_filter() {
 linked=0 copied=0 repaired=0 refreshed=0 skipped=0 warned=0
 gitignore_reminder=0
 
+WORK="$(mktemp)"
+trap 'rm -f "$WORK"' EXIT
 for skilldir in "$PROJECTS_DIR"/*/skills/*/; do
   [ -d "$skilldir" ] || continue
   rel="${skilldir#"$PROJECTS_DIR"/}"      # <project>/skills/<skill>/
-  project="${rel%%/*}"
-  skill="$(basename "$skilldir")"
-  src="${skilldir%/}"
+  printf '%s\t%s\t%s\n' "${rel%%/*}" "$(basename "$skilldir")" "${skilldir%/}" >> "$WORK"
+done
+SCOPE_FILE="$(skill_cache_dir)/skills.scope"
+if [ -f "$SCOPE_FILE" ]; then
+  while IFS="$(printf '\t')" read -r sname sproject; do
+    case "$sname" in ''|'#'*) continue ;; esac
+    [ -n "$sproject" ] || continue
+    ssrc="$MEM/skills/$sname"
+    [ -f "$ssrc/SKILL.md" ] || ssrc="$(skill_cache_dir)/$sname"
+    printf '%s\t%s\t%s\n' "$sproject" "$sname" "$ssrc" >> "$WORK"
+  done < "$SCOPE_FILE"
+fi
 
+while IFS="$(printf '\t')" read -r project skill src; do
+  [ -n "$project" ] || continue
   in_filter "$project" || continue
+  if [ ! -f "$PROJECTS_DIR/$project/memory.md" ]; then echo "WARN: $project — unknown project (no projects/$project/memory.md) — skipping $skill" >&2; warned=$((warned+1)); continue; fi
   [ -f "$src/SKILL.md" ] || { echo "skip (no SKILL.md): $project/$skill"; continue; }
 
   # Shared resolver: returns the absolute checkout dir (repo_path relative to
@@ -160,7 +179,7 @@ for skilldir in "$PROJECTS_DIR"/*/skills/*/; do
       fi
     fi
   done < <(harness_subdirs)
-done
+done < "$WORK"
 
 [ "$DO_LIST" = 1 ] && exit 0
 
