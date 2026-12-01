@@ -4,14 +4,19 @@
 > Large items link to a plan under `plans/`.
 > Tick boxes in place when done. When all items here are checked (or the orchestrator decides to roll), snapshot this file to `archive/todos/YYYY-MM-DD-<slug>.md` and reset.
 > A phase that depends on another carries `(needs: Pn)`, mirrored from the plan's `**Depends:**` line — this file is what gets read on resume, so order must be legible here and not only in the plan. No annotation means independent and safe to run in parallel.
+
+## Active
+
 ### Skill-audit fixes 1–17 on local skills → [plan](archive/plans/skill-audit-local-fixes.md)
 - [x] P1 — kyverno skills (gitignored, no commit)
 - [x] P2 — review/okta/scan skills (project-scan rides P4 PR)
 - [x] P3 — dashboard/scrape/orchestration skills (gitignored, no commit)
 - [x] P4 — tracked skills via PR (design-brainstorm, skill-audit) — 117747b; targeted tests green (full suite deferred, Defender load), PR #165
 
-
-## Active
+### Rediscovery-cost pruning pass in the memory auditor → [plan](archive/plans/memory-audit-pruning-pass.md)
+- [x] P1 — Auditor brief — 7818d7f..5cd4b66; cap hit, scope narrowed (user), final scoped Opus check READY
+- [x] P2 — Command, docs, changelog (needs: P1) — 513800e, eebf32e, 2c2ffa8; Sonnet NOT-READY → fixed, Opus final PR-READY, risk fixes re-checked READY; PR #164
+- [x] P3 — Live run (needs: P2) — k8s-addons 2026-12-01 audit; 7 rows applied, backup taken, size check + lint clean; R7 verified
 
 ### Agent model comes from the role config, not agent frontmatter → [plan](archive/plans/agent-model-from-role-config.md)
 - [x] P1 — Model from role config — 5bfab35, PR #162 (merged 58ba7b1)
