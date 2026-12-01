@@ -2,7 +2,6 @@
 name: plan-feasibility
 description: "Use after a plan's Phases are drafted, before delegating Phase 1, to check the plan against the repo at a base commit and return READY, CAUTION or REVISE without modifying anything."
 tools: Read, Grep, Glob, Bash
-model: opus
 ---
 
 ## Role

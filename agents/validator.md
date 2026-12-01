@@ -2,7 +2,6 @@
 name: validator
 description: "Use to independently verify a completed plan phase and review code changes without modifying the repository under test."
 tools: Read, Grep, Glob, Bash, Skill
-model: opus
 ---
 
 ## Role
