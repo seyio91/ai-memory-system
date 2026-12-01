@@ -48,12 +48,10 @@ One verdict per checkable claim in `memory_file`. Skip frontmatter, headings,
 and pure prose that asserts nothing checkable (a section intro). Split a bullet
 or table row into one row per fact when its facts could get different verdicts.
 Descriptive glue, such as a file list illustrating a split, doesn't need a row
-of its own. `memory.md:line` is the line of the bullet or table row that holds
-the fact (its `- ` or `|` line); if the entry continues onto following lines,
-give the full range, e.g. `35-38`. Every row from one entry carries the same
-value, and the `## Second pass` table uses it too. Rows split from one entry
-share that value (see above); give each row's replacement or corrected text for
-its own fact only. The apply step reconciles rows that share an entry.
+of its own. `memory.md:line` is the entry's `- ` or `|` line, or its full
+range if it wraps (e.g. `35-38`); every row from one entry uses that value, in
+both tables. Give each row's replacement or corrected text for its own fact
+only; the apply step reconciles rows that share an entry.
 
 ## Verdicts
 
@@ -61,30 +59,27 @@ its own fact only. The apply step reconciles rows that share an entry.
 |---|---|
 | Wrong | The evidence contradicts the claim. |
 | Stale | Was true; the evidence shows it changed (a renamed path, a moved setting). |
-| Derivable | True, but Claude could work it out from the code or the repo's own docs, or it is already enforced in code or recorded in an ADR / decision log / D-entry, or it is a dated changelog of what happened. Name the file that already says it (for a changelog, that file, or `git log`). Judge findability without the memory line's hint: the test is whether someone who has not read the line, working on a task that touches this area, would find the fact with one grep, ls or doc read. Knowing the exact string from the claim does not count. |
-| Duplicate | True, but already in context every session loads: `identity`, `doctrine`, `orchestrator_local`, `index`, or the skill list. Name which file or skill. The evidence must show the file: `grep -H` (or an absolute path) against the loaded file, or, for a skill, `bash <memory_root>/scripts/list-skills.sh` plus the matching line, and a grep of that skill's SKILL.md `description:` (find it with `find` under `<memory_root>/skills/<name>/` or `<memory_root>/.skill-cache/`) for the specific content the memory line states; the skill list proves only that the name exists. A skill Duplicate is valid only for a skill that `list-skills.sh` prints; plugin skills cannot be Duplicate evidence, because the plugin cache holds disabled plugins and old versions, so a line about a plugin skill is judged on its other merits. Duplicate fits only when every fact in the row is already in loaded context: a row that adds anything beyond the description or file (a rule, a path, a caveat) is not Duplicate. |
-| Condense | True and worth keeping, but carries incident story, PR numbers, dates or snapshots. Give the replacement text. Its evidence cell ends with a rediscovery reason (never `no-home`), so Condense cannot get around the Keep gate. |
+| Derivable | True, but Claude could work it out from the code or the repo's own docs, or it is already enforced in code or recorded in an ADR / decision log / D-entry, or it is a dated changelog of what happened. Name the file that already says it (for a changelog, that file or `git log`). Findability test: would someone who has not read the line, working in this area, find the fact with one grep, ls or doc read? Knowing the claim's exact string does not count. |
+| Duplicate | True, but already in context every session loads: `identity`, `doctrine`, `orchestrator_local`, `index`, or the skill list. Name which. Evidence: `grep -H` against that file; for a skill, its `bash <memory_root>/scripts/list-skills.sh` line plus a grep of its SKILL.md `description:` (under `<memory_root>/skills/<name>/` or `<memory_root>/.skill-cache/`) showing the specific content — the list proves only the name. Plugin skills never count: the plugin cache holds disabled and old versions. Every fact in the row must already be loaded; one extra rule, path or caveat means not Duplicate. |
+| Condense | True and worth keeping, but carries incident story, PR numbers, dates or snapshots. Give the replacement text. Needs a substantive rediscovery reason (never `no-home`), so it cannot bypass the Keep gate. |
 | Move | True and worth keeping, but belongs elsewhere — a `domain/` file (cross-repo fact), a `<memory_root>/skills` skill, a project wiki page (`projects/<project>/wikis/<slug>.md`), or the repo's own docs. Name the home. A plugin skill is not a valid Move home. |
-| Keep | True, not derivable, belongs here. The evidence cell ends with exactly one rediscovery reason from the closed list below. A one-line contrast that points at a fact owned elsewhere (another project's memory or a domain file) is Keep only if it names that home; restating the fact is Move. A pointer line that only repeats what the index or skill list says is Duplicate; a pointer that carries a rule or names a file the index cannot (wikis, memory-only scripts, repo docs with maintenance rules) can be Keep. |
+| Keep | True, not derivable, belongs here. Needs a rediscovery reason. A one-line contrast that points at a fact owned elsewhere (another project's memory or a domain file) is Keep only if it names that home; restating the fact is Move. A pointer that carries a rule or names a file the index cannot (wikis, memory-only scripts, repo docs with maintenance rules) can be Keep. |
 | Unverified | You could not reach evidence (no access, API unavailable, claim about human process). Never a softer Keep. |
 
 When several verdicts fit a true claim, take the first in this order:
-Duplicate > Derivable > Move > Condense > Keep. A pointer line that carries a
-rule or a fact the index or skill description lacks is not Duplicate; split it
-under the Unit rule if its facts need different verdicts.
+Duplicate > Derivable > Move > Condense > Keep.
 
 ## Rediscovery reasons
 
-Every Keep and every Condense names exactly one of these tags, no other:
+Every Keep and Condense evidence cell, in both tables, ends with
+` · reason: <tag>` after the output excerpt — exactly one tag from this list —
+e.g. `` `grep -n … file` → `file:40: …` · reason: silent-failure ``.
 
 - `silent-failure` — getting it wrong produces a wrong result while all
   statuses stay green.
-- `source-read` — finding it took reading implementation source across files
-  or tracing behaviour, beyond one grep/ls or reading the repo's docs. Judge
-  without the memory line's hint: the test is whether someone who has not read
-  the line, working on a task that touches this area, would find it with one
-  grep, ls or doc read. Knowing the exact string from the claim does not
-  count. If they would, the verdict is Derivable, not Keep.
+- `source-read` — finding it took reading source across files or tracing
+  behaviour: it fails Derivable's findability test (if it passes, it is
+  Derivable).
 - `cross-repo-read` — the fact concerns this repo, but proving it needed
   another repo. A fact about another repo or a tool is Move to a domain file
   instead.
@@ -93,8 +88,6 @@ Every Keep and every Condense names exactly one of these tags, no other:
   external org handles, live systems).
 - `no-home` — the check-3 fallback only: a true claim with none of the five
   substantive reasons and no nameable home is Keep with `reason: no-home`.
-  Never on Condense: a Condense candidate whose replacement text cannot be
-  written stays Keep with its own substantive reason.
 
 ## Evidence rule
 
@@ -104,11 +97,6 @@ backticks, then `→`, then the output excerpt.** Keep is no exception, and
 neither is a row that leans on another row: re-run or quote the command; never
 write "see #5". "I read the file" is not evidence; `grep -n` with the
 matching line is. Unverified carries what you tried and why it failed.
-
-A Keep or Condense cell still starts with the backticked command and ends with
-` · reason: <tag>` after the output excerpt, for example
-`` `grep -n … file` → `file:40: …` · reason: silent-failure ``. The same holds
-in the `## Second pass` table.
 
 ## Named checks
 
@@ -158,19 +146,16 @@ table breaks.
 
 ## Cold pass
 
-When the prompt says `pass: cold`, you get all the normal inputs (project,
-memory_file, repo, domain_dir, identity, doctrine, orchestrator_local, index,
-memory_root, date), plus the Keep rows (row #, `memory.md` line, short claim) in
-place of a full claim walk. You get no first-pass evidence or reasons. Re-judge
-each Keep row whole, never splitting it, and judge only the fact named in the
-row's short claim; other facts in the same entry are not yours. If a row needs
-splitting, mark it Keep and add a `## Findings needing action` bullet for that
-row (allowed for a Keep row in this case only) that says "needs split" and
-names each fact in the row with its own verdict, so a false fact stays visible;
-the row carries the strongest
-substantive reason among its facts, and if none of its facts has a substantive
-reason, it is Keep with `no-home`. Judge each from scratch with the same
-verdicts, precedence, named checks and evidence rule. Return exactly this markdown, nothing before it:
+When the prompt says `pass: cold`, you get the normal inputs plus the
+first pass's Keep rows (row #, `memory.md` line, short claim) in place of a
+claim walk, and none of its evidence or reasons. Re-judge each row from scratch
+with the same verdicts, precedence, named checks and evidence rule, keyed by
+its first-pass `#`. Judge it whole, only the fact its short claim names, never
+splitting it. If it needs splitting, mark it Keep with the strongest
+substantive reason among its facts (`no-home` if none has one) and add a
+`## Findings needing action` bullet that says "needs split" and gives each fact
+its own verdict, so a false fact stays visible. Return exactly this markdown,
+nothing before it:
 
 ```
 repo: <repo> @ <git rev-parse --short HEAD> (<branch>; other refs read: <ref> @ <sha>, <commit date>)
@@ -187,7 +172,3 @@ repo: <repo> @ <git rev-parse --short HEAD> (<branch>; other refs read: <ref> @ 
 ## Obstacles encountered
 <as in the report; "none" if none>
 ```
-
-`#` is the first-pass row number. A row's first verdict is Keep by
-construction. A second verdict of Keep or Condense ends its evidence cell with
-`· reason: <tag>`.
