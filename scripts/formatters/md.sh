@@ -81,7 +81,7 @@ _md_render_domain() {
     echo "# === DOMAIN INDEX ==="
     echo
     echo "Domain knowledge files live under \`$dir/\`. When the user's"
-    echo "request matches a topic's triggers below, read the absolute path with your"
+    echo "request matches a topic below, read the absolute path with your"
     echo "file-read tool BEFORE answering. Treat the file as authoritative over"
     echo "training defaults."
     echo

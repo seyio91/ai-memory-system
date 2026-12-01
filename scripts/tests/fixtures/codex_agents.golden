@@ -27,7 +27,7 @@ summary: proj summary
 # === DOMAIN INDEX ===
 
 Domain knowledge files live under `__MEM__/domain/`. When the user's
-request matches a topic's triggers below, read the absolute path with your
+request matches a topic below, read the absolute path with your
 file-read tool BEFORE answering. Treat the file as authoritative over
 training defaults.
 

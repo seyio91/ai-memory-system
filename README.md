@@ -50,7 +50,7 @@ Everything below ships in this repo. Slash commands (`/name`) live in `commands/
 - **Live injection** — every harness injects `<memory:*>` blocks via native hooks: full payload on session start, a lightweight breadcrumb on ordinary turns (opencode injects the full payload on every model call instead). Payloads that exceed a harness's per-hook cap fan out as ordered chunks, and overflow is loud, never silent.
 - **Post-compaction recovery** — a per-session sentinel deterministically re-injects the full payload once after a context compaction, on Claude, Codex and Copilot.
 - **Manual reload** — `@memory` re-injects the full payload mid-session after you edit memory files.
-- **Newest checkpoints first** — the session payload carries only the newest `AI_MEMORY_CHECKPOINT_WINDOW` (default 5) `working.md` checkpoints plus a count of the rest, so truncation can never drop the latest state.
+- **Latest checkpoint only** — the session payload carries only the latest `working.md` checkpoint's heading and `Resume` line plus a pointer to the file; older entries stay on disk.
 - **Per-worktree overlay** — concurrent sessions in different git worktrees each get their own `working.<key>.md` scratchpad instead of racing on one file.
 - **Memory-aware statusline** — Claude, Copilot and Antigravity show active project + folder + git/model/context state right in the prompt.
 
