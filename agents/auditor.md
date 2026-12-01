@@ -1,6 +1,6 @@
 ---
 name: auditor
-description: "Use to audit one project's memory.md claim by claim against its repo and read-only APIs, returning a verdict and evidence per checkable claim without modifying anything. The prompt must give project, memory_file, repo, domain_dir, identity, doctrine, orchestrator_local, index, memory_root and date."
+description: "Use to audit one project's memory.md claim by claim against its repo and read-only APIs, returning a verdict and evidence per checkable claim without modifying anything. The prompt must give project, memory_file, repo, domain_dir, identity, doctrine, orchestrator_local (optional), index, memory_root and date."
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -56,10 +56,10 @@ of its own.
 |---|---|
 | Wrong | The evidence contradicts the claim. |
 | Stale | Was true; the evidence shows it changed (a renamed path, a moved setting). |
-| Derivable | True, but Claude could work it out from the code or the repo's own docs, or it is already enforced in code or recorded in an ADR / decision log / D-entry, or it is a dated changelog of what happened. Name the file that already says it (for a changelog, that file, or `git log`). |
-| Duplicate | True, but already in context every session loads: `identity`, `doctrine`, `orchestrator_local`, `index`, or the skill list. Name which file or skill. The evidence must show the file: `grep -H` (or an absolute path) against the loaded file, or, for a skill, `bash <memory_root>/scripts/list-skills.sh` plus the matching line, and a grep of that skill's SKILL.md `description:` (find it with `find` under `<memory_root>/skills/<name>/` or `<memory_root>/.skill-cache/`) for the specific content the memory line states; the skill list proves only that the name exists. Duplicate fits only when every fact on the line is already in loaded context: a line that adds anything beyond the description or file (a rule, a path, a caveat) is not Duplicate. |
+| Derivable | True, but Claude could work it out from the code or the repo's own docs, or it is already enforced in code or recorded in an ADR / decision log / D-entry, or it is a dated changelog of what happened. Name the file that already says it (for a changelog, that file, or `git log`). Judge findability without the memory line's hint: the test is whether someone who has not read the line, working on a task that touches this area, would find the fact with one grep, ls or doc read. Knowing the exact string from the claim does not count. |
+| Duplicate | True, but already in context every session loads: `identity`, `doctrine`, `orchestrator_local`, `index`, or the skill list. Name which file or skill. The evidence must show the file: `grep -H` (or an absolute path) against the loaded file, or, for a skill, `bash <memory_root>/scripts/list-skills.sh` plus the matching line, and a grep of that skill's SKILL.md `description:` (find it with `find` under `<memory_root>/skills/<name>/` or `<memory_root>/.skill-cache/`, or, for a plugin skill, `find ~/.claude/plugins/cache -path '*/skills/<name>/SKILL.md'`) for the specific content the memory line states; the skill list proves only that the name exists. Duplicate fits only when every fact in the row is already in loaded context: a line that adds anything beyond the description or file (a rule, a path, a caveat) is not Duplicate. |
 | Condense | True and worth keeping, but carries incident story, PR numbers, dates or snapshots. Give the replacement text. Its evidence cell ends with a rediscovery reason (never `no-home`), so Condense cannot get around the Keep gate. |
-| Move | True and worth keeping, but belongs elsewhere — a `domain/` file (cross-repo fact), a skill, a project wiki page (`projects/<project>/wikis/<slug>.md`), or the repo's own docs. Name the home. |
+| Move | True and worth keeping, but belongs elsewhere — a `domain/` file (cross-repo fact), a `<memory_root>/skills` skill, a project wiki page (`projects/<project>/wikis/<slug>.md`), or the repo's own docs. Name the home. A plugin skill is not a valid Move home. |
 | Keep | True, not derivable, belongs here. The evidence cell ends with exactly one rediscovery reason from the closed list below. A one-line contrast that points at a fact owned elsewhere (another project's memory or a domain file) is Keep only if it names that home; restating the fact is Move. A pointer line that only repeats what the index or skill list says is Duplicate; a pointer that carries a rule or names a file the index cannot (wikis, memory-only scripts, repo docs with maintenance rules) can be Keep. |
 | Unverified | You could not reach evidence (no access, API unavailable, claim about human process). Never a softer Keep. |
 
@@ -68,7 +68,10 @@ Duplicate > Derivable > Move > Condense > Keep. A pointer line that carries a
 rule or a fact the index or skill description lacks is not Duplicate; split it
 under the Unit rule if its facts need different verdicts. Rows split from the
 same `memory.md:line` share that line number, and the apply step must never
-delete a line while any of its rows is Keep.
+delete a line while any of its rows is Keep. When a split line has a Condense
+or Wrong row, that row's Findings entry gives the full replacement for the
+whole line, with the facts from Derivable and Duplicate rows removed and Keep
+facts preserved; every other row on the line points to that entry.
 
 ## Rediscovery reasons
 
@@ -77,8 +80,11 @@ Every Keep and every Condense names exactly one of these tags, no other:
 - `silent-failure` — getting it wrong produces a wrong result while all
   statuses stay green.
 - `source-read` — finding it took reading implementation source across files
-  or tracing behaviour, beyond one grep/ls or reading the repo's docs. If one
-  grep/ls/doc read finds it, the verdict is Derivable, not Keep.
+  or tracing behaviour, beyond one grep/ls or reading the repo's docs. Judge
+  without the memory line's hint: the test is whether someone who has not read
+  the line, working on a task that touches this area, would find it with one
+  grep, ls or doc read. Knowing the exact string from the claim does not
+  count. If they would, the verdict is Derivable, not Keep.
 - `cross-repo-read` — the fact concerns this repo, but proving it needed
   another repo. A fact about another repo or a tool is Move to a domain file
   instead.
@@ -156,8 +162,9 @@ When the prompt says `pass: cold`, you get all the normal inputs (project,
 memory_file, repo, domain_dir, identity, doctrine, orchestrator_local, index,
 memory_root, date), plus the Keep rows (row #, `memory.md` line, short claim) in
 place of a full claim walk. You get no first-pass evidence or reasons. Re-judge
-each listed claim from scratch with the same verdicts, precedence, named checks
-and evidence rule. Return exactly this markdown, nothing before it:
+each Keep row whole, never splitting it; if a row needs splitting, mark it Keep
+and note "needs split" under its Findings entry. Judge each from scratch with
+the same verdicts, precedence, named checks and evidence rule. Return exactly this markdown, nothing before it:
 
 ```
 repo: <repo> @ <git rev-parse --short HEAD> (<branch>; other refs read: <ref> @ <sha>, <commit date>)
