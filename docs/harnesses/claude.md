@@ -36,7 +36,7 @@ Every failure path falls back to the pre-existing cwd walk: no `session_id`, no 
 
 ## Hooks
 
-Five hooks, registered in `~/.claude/settings.json` by `install.sh`. All run by absolute path from the repo; only the task-block hook is Claude-specific, the others are shared scripts under `scripts/hooks/`.
+Six hooks, registered in `~/.claude/settings.json` by `install.sh`. All run by absolute path from the repo; only the task-block and agent-model hooks are Claude-specific, the others are shared scripts under `scripts/hooks/`.
 
 | Hook | Event | Script | Effect |
 |------|-------|--------|--------|
@@ -44,6 +44,7 @@ Five hooks, registered in `~/.claude/settings.json` by `install.sh`. All run by 
 | Session start | `SessionStart` | shared `scripts/hooks/session_start_memory.sh` | Full injection once on session load; on `source=compact` arms a sentinel so the next prompt re-injects (compaction recovery). Shared with Codex (which runs it in `md` format, chunked). |
 | Task-tool block | `PreToolUse` (matcher `TaskCreate\|TaskUpdate`) | `harnesses/claude/hooks/block_task_tools.sh` | Consumes stdin, writes the tier-classification reminder to stderr, `exit 2` — blocking the call. Forces all executable-work tracking into `projects/<active>/todo.md`. |
 | Infra guard | `PreToolUse` (matcher `Bash\|Write\|Edit\|NotebookEdit`) | shared `scripts/hooks/guard.sh` | Matches the command against the executor deny-list (`scripts/deny-list.txt` + `scripts/deny-list.local.txt`), and denies guarded-context writes to protected paths (`scripts/protected-paths.txt`). Which sessions it covers is set by `AI_MEMORY_GUARD_SCOPE` — see [Infra guard](#infra-guard-pretoolusebash). Shared with Codex and Copilot. |
+| Agent model guard | `PreToolUse` (matcher `Agent`) | `harnesses/claude/hooks/agent_model_guard.sh` | Denies an `Agent` call whose `model` family differs from the one `scripts/executor.sh --role <role> --which` configures for the subagent's role (`exit 2`; stderr names the role, expected and given model). A bare `subagent` executor means sonnet is expected. `model: "inherit"` and other values with no recognisable family are denied for the explore and task roles. Fails open when `executor.sh` is missing or exits non-zero, `python3` is absent, input is unparseable, the executor is `cli:`, `--which` exits 0 but prints something unrecognised (including empty output), the configured model family is unrecognised, `HOME` and `MEMORY_DIR` are both unset, and for the exempt types (`fork`, `claude-code-guide`, `statusline-setup`). |
 | Memory write guard | `PostToolUse` (matcher `Write\|Edit`) | shared `scripts/hooks/memory_write_guard.sh` | After a write to a project `memory.md`, `working.md` or `domain/*.md`, runs the changelog-drift and size-budget checks (and, for `initiatives/*.md`, the decision-stream lint) and feeds any finding back to the model (`exit 2` on stderr). The write is never reverted; the hook fails open. |
 
 The entries are auto-merged into `settings.json`. The reference shape (`harnesses/claude/settings.hooks.json`):
@@ -60,7 +61,9 @@ The entries are auto-merged into `settings.json`. The reference shape (`harnesse
     { "matcher": "TaskCreate|TaskUpdate",
       "hooks": [{ "type": "command", "command": "bash $MEMORY_DIR/harnesses/claude/hooks/block_task_tools.sh" }] },
     { "matcher": "Bash",
-      "hooks": [{ "type": "command", "command": "env MEMORY_DIR=$MEMORY_DIR AI_MEMORY_GUARD_SCOPE=executor bash $MEMORY_DIR/scripts/hooks/guard.sh" }] }
+      "hooks": [{ "type": "command", "command": "env MEMORY_DIR=$MEMORY_DIR AI_MEMORY_GUARD_SCOPE=executor bash $MEMORY_DIR/scripts/hooks/guard.sh" }] },
+    { "matcher": "Agent",
+      "hooks": [{ "type": "command", "command": "env MEMORY_DIR=$MEMORY_DIR bash $MEMORY_DIR/harnesses/claude/hooks/agent_model_guard.sh" }] }
   ],
   "PostToolUse": [
     { "matcher": "Write|Edit",
@@ -69,7 +72,7 @@ The entries are auto-merged into `settings.json`. The reference shape (`harnesse
 }
 ```
 
-All hook scripts must be `chmod +x` (`install.sh` does this). A setup that skips `block_task_tools.sh` leaves the harness free to call `TaskCreate` — the workflow rule "`todo.md` is the single source of truth" is *enforced* here, not just documented.
+All hook scripts must be `chmod +x` (`install.sh` does this). Hook scripts are named by their file (`block_task_tools.sh`, `agent_model_guard.sh`, ...). A setup that skips `block_task_tools.sh` leaves the harness free to call `TaskCreate` — the workflow rule "`todo.md` is the single source of truth" is *enforced* here, not just documented.
 
 **Re-install replaces earlier copies.** Before writing, install removes every existing entry that runs one of these scripts — including hand-wired copies — so each hook ends up registered once, and keeps unrelated hooks and keys. `settings.json` is first backed up to a timestamped `settings.json.bak-<ts>`. Identical entries are replaced silently. An earlier managed entry whose command alone changed (scope, `MEMORY_DIR`, chunk count) is reported as one `updated managed hook <script>` line per hook, with the backup path. An entry whose matcher or extra keys (such as `timeout`) differ is printed verbatim on stderr with the backup path, as `replaced non-standard hook entry`; one with nothing written in its place on that event as `removed hook entry`; one naming a hook that no longer ships (`inject_memory.sh`, `arm_recompact.sh`) as `removed (retired hook)`.
 

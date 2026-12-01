@@ -120,3 +120,4 @@ suite enforces that every migration has an `UPGRADING.md` section. Never invent 
 | Bash heredoc fails under Codex `read-only` sandbox | Heredocs need writable `/tmp`. Use `printf` + double-quoted strings in any script that may run under restrictive sandboxes. |
 | Slash command not autocompleting | Restart the Claude session — slash commands in `~/.claude/commands/` are indexed at session start. |
 | `TaskCreate`/`TaskUpdate` not blocked | `block_task_tools.sh` missing from `settings.json` `PreToolUse`, not executable, or matcher typo. The matcher must be `TaskCreate\|TaskUpdate`. |
+| `Agent` call with a wrong or missing `model` not denied | `agent_model_guard.sh` missing from `settings.json` `PreToolUse` (matcher `Agent`), not executable, or the guard failed open (several cases, for example a `cli:` executor; see the full list in [Claude harness](harnesses/claude.md)). Check `scripts/executor.sh --role <role> --which`; re-run `install.sh` to register it. |
