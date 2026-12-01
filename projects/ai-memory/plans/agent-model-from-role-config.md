@@ -1,6 +1,7 @@
 ---
 plan: agent-model-from-role-config
-status: done completed: 2026-12-01
+status: done
+completed: 2026-12-01
 created: 2026-12-01
 owner: claude (orchestrator)
 task_provider: local
