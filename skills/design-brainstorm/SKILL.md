@@ -11,6 +11,12 @@ Turn a rough feature idea into an approved design through collaborative dialogue
 
 This is the **front half** of the Tier-3 pipeline. It sits *before* `/new-plan` and produces its inputs. It does not write code, scaffold anything, or create the plan file itself — its only output is an approved design that gets folded into the plan.
 
+## Must not miss
+
+- Decisions are the user's: ask each one and wait. Never answer your own decision question.
+- Do not run `/new-plan` until the user confirms the closing-gate playback.
+- Never write a spec file or commit anything in the target repo. The design lives only in the plan.
+
 ## When this fires — and when it doesn't
 
 This skill is gated to one slice of work: **Tier-3 feature tasks with open design questions.** The tier classification that already runs on every request is the gate.
@@ -83,6 +89,18 @@ Before `/new-plan`, play the design back in one short message:
 - **Decided** — each decision the user made, one line each.
 - **Assumed** — anything you are taking as given that the user never explicitly decided: defaults you picked, facts you looked up that the design rests on, scope you inferred. This list is the point of the gate.
 - **Deferred** — what goes to `## Risks / open questions`.
+
+Example playback:
+
+```
+Decided:
+- Cache lives in the provider layer, not the CLI.
+- Entries expire after 24h.
+Assumed:
+- One cache per project (never asked; inferred from the per-project config).
+Deferred:
+- Behaviour on a corrupt cache file → spike in Phase 1.
+```
 
 Then ask the user to confirm you share the same understanding. Do not scaffold the plan until they do. A correction reopens the affected branch as a new round.
 

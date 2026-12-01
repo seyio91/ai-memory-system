@@ -1,6 +1,12 @@
 ---
 name: project-scan
 description: Scans a project's checkout read-only and proposes memory.md content that passes the memory content contract — links docs the repo already has, drafts only commands and conventions no doc states, and turns code signals into candidate architecture decisions and gotchas for the user to confirm. Drafts a fresh memory.md during onboarding or proposes numbered additions and corrections for an existing one, applying only what the user picks. Use when onboarding a project into memory (called by /new-project), or when asked to scan, map, or refresh a project's memory from its repo.
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: 'g="$HOME/.claude/skills/project-scan/scripts/scan_guard.py"; [ -f "$g" ] || exit 0; python3 "$g"'
 ---
 
 # Project scan
