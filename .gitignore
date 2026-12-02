@@ -47,6 +47,8 @@ __pycache__/
 # working.md and its per-worktree overlays (working.<key>.md) are volatile local
 # scratch — never tracked, even for the meta-project.
 /projects/ai-memory/working*.md
+# /lint-memory --audit reports and memory.md backups — local only.
+/projects/*/audits/
 
 # ...except rolled working-memory snapshots. working.md is deliberately local, so
 # archiving it must not be the back door that publishes it: a snapshot is raw
