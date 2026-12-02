@@ -29,8 +29,8 @@ plan-mode for this classification — they are not this system's workflow.
 design questions → invoke the **`design-brainstorm`** skill *before*
 `/new-plan`. A settled shape (mechanical refactor, rename, migration with a
 known target) → straight to `/new-plan`. If execution reveals the design isn't
-settled, stop and invoke it. **Executors never brainstorm**; one that finds an unsettled
-design, or one diverged from the plan, stops and reports.
+settled, stop and invoke it. **Executors never brainstorm**; one that finds
+an unsettled design, or one diverged from the plan, stops and reports.
 
 - **Orchestrator role** (large tasks): plan first, then **delegate
   non-trivial *actionable* execution via the configured executor.** Pick the
@@ -145,9 +145,10 @@ A project that reaches into others carries a `## Related Projects` table in
 its `memory.md`. On a matching task:
 
 - **Delegate, don't load.** Do NOT pull the sibling's `memory.md` into this
-  thread. Delegate sibling-scoped work with a **self-contained**
-  prompt: point at `identity.md` (hard rules) + `projects/<sibling>/memory.md`, carry the deny-list (Hard rules above),
-  state the task; default deliverable = **plan only**. Keep only the
+  thread. Delegate sibling-scoped work with a **self-contained** prompt:
+  point at `identity.md` (hard rules) + `projects/<sibling>/memory.md`, carry
+  the deny-list (Hard rules above), state the task; default deliverable =
+  **plan only**. Keep only the
   returned summary in context; re-open the plan file on demand. For a trivial
   one-line touch, just read the single file. Full contract and the Codex cwd
   caveat: `docs/workflow.md`.
@@ -156,8 +157,8 @@ its `memory.md`. On a matching task:
   project `memory.md`); it returns changed files + the PR/apply action needed.
   When a task matches an active initiative's Target, consult the initiative
   file before delegating; when projects share one, its Targets' `depends_on`
-  edges define execution order. **Pause at human/CI
-  gates**, resuming on confirmation. Keep only summaries.
+  edges define execution order. Keep only summaries. **Pause at human/CI
+  gates**, resuming on confirmation.
 - **Decision stream at phase completion.** At every plan-phase completion,
   if the active project owns a Target in an active initiative, ask whether
   this settled anything binding another repo; if yes, append the next
