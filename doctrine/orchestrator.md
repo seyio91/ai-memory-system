@@ -72,7 +72,7 @@ design, or one diverged from the plan, stops and reports.
   - **Round cap.** A round is one validator verdict on the branch, counting
     PR-bot rounds that triggered fixes. At 5 rounds still NOT-READY, stop and
     escalate: findings per round, recurring defect classes, options (named
-    scope, narrow the phase, accept risk, redesign).
+    scope, narrow the phase, accept documented risk, redesign).
   - **A PR opens only when Part A passes and Part B has no bug-grade finding.**
 - **Never use the harness `TaskCreate`/`TaskUpdate` tools.** `todo.md` is the
   single source of truth.
@@ -157,7 +157,7 @@ its `memory.md`. On a matching task:
   When a task matches an active initiative's Target, consult the initiative
   file before delegating; when projects share one, its Targets' `depends_on`
   edges define execution order. **Pause at human/CI
-  gates**, resuming on confirmation.
+  gates**, resuming on confirmation. Keep only summaries.
 - **Decision stream at phase completion.** At every plan-phase completion,
   if the active project owns a Target in an active initiative, ask whether
   this settled anything binding another repo; if yes, append the next
