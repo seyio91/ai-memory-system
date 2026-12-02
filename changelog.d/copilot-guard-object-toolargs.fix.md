@@ -1,1 +1,0 @@
-- **The Copilot `preToolUse` guard no longer fails open on Copilot CLI ≥ 1.0.109.** Newer Copilot sends `toolArgs` as a JSON object instead of an encoded string, so the guard extracted no command and allowed everything under an executor role. Both shapes are now read.
