@@ -110,3 +110,24 @@ For lever 5, measured separately: the main-thread share of deliverable edits dro
 | Everything else (session context, output style, prompt, environment, model, auto mode) | ~1,500 | — |
 
 Target R9: median ≤60k across 5 or more fresh sessions after Phase 6.
+
+## After all phases of plan `cut-session-start-context` (2026-12-02)
+
+`python3 ~/.claude/context-breakdown.py --session <id>` over 5 fresh processes, all started in ai-memory after Phase 5: `c1bbca4d`, `f63eaf28`, `ea4d1b63`, `d466ac54`, `1e238911`. First-call context **median 54,442 tokens** (range 54,441–54,445), down from 78,421 (−24.0k, −31%). Tokens per character: 0.362. **R9 met (≤60k).**
+
+| Component | Before (median) | After (median) | Change |
+|---|---|---|---|
+| Built-in tools | 26,673 | 26,821 | +148 (deferred lever) |
+| Memory payload (SessionStart hook) | 18,243 | 16,174 | −2,069 |
+| Skill listing | 12,302 | 6,346 | −5,956 |
+| MCP tools, login stubs and instructions | ~13,500 | 0 | −13,500 |
+| System prompt | 2,287 | 1,525 | −762 |
+| Agent listing | 2,150 | 1,391 | −759 |
+| superpowers SessionStart hook | 1,180 | 0 | −1,180 |
+| CLAUDE.md and instruction files | 668 | 672 | — |
+| Everything else | ~1,500 | ~1,430 | — |
+
+Caveats:
+- All 5 sessions ran in ai-memory, which has no scoped skills, so they are near-identical. A session in a repo with scoped skills (k8s-addons, platform-sandbox) lists more skills and starts higher; that case is not sampled here.
+- A process launched before the superpowers uninstall keeps its hook and skills after `/clear`. Only a relaunch picks up plugin and settings changes; the pre-change session `2174c8c0` measured 61,162.
+- The remaining large item is built-in tools (~27k, deferred). The memory payload cut is smaller than the skill and MCP cuts; the payload is now the next-largest item.

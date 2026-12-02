@@ -68,8 +68,8 @@
 - [x] P2 — Instance settings: connectors, superpowers, auto-memory (needs: P1)
 - [x] P3 — Engine PR A: project-scoped skills in skills.toml — PR #166 merged
 - [x] P4 — Engine PR B: slim the injected payload — PR #167 merged
-- [ ] P5 — Apply scopes to the live instance (needs: P2, P3)
-- [ ] P6 — Measure (needs: P2, P4, P5)
+- [x] P5 — Apply scopes to the live instance (needs: P2, P3) — 16 skills scoped, 56 links, global links removed, lock unchanged
+- [x] P6 — Measure (needs: P2, P4, P5) — median 54,442 over 5 fresh sessions (baseline 78,421); R9 met
 
 ## Done
 _(checked items stay above until the file is rolled)_
