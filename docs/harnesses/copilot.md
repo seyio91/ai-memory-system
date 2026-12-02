@@ -4,7 +4,10 @@ GitHub Copilot is registered as a **hook** archetype harness with `md` output.
 It targets the local Copilot CLI only: the cloud coding agent has no per-user
 hook or executor install surface, so it is out of scope.
 
-The probed floor is Copilot CLI 1.0.70/1.0.71. Hook config files must declare
+The probed floor is Copilot CLI 1.0.70/1.0.71; re-probed live on 1.0.109
+(sessionStart injection, preToolUse deny, preCompact, read-only executor all
+work). One drift: `toolArgs` is a JSON object from 1.0.109, an encoded string
+before — the guard reads both. Hook config files must declare
 `"version": 1`; unknown versions are silently ignored by the CLI, so the
 installer writes the owned file with that version explicitly.
 
@@ -92,14 +95,16 @@ Copilot's hook model.
 ## Enforcement
 
 The `preToolUse` guard is the shared `scripts/hooks/guard.sh`. For Copilot shell
-tool calls, the command lives in a JSON-encoded string:
+tool calls, the command lives in `toolArgs`: a JSON-encoded string up to ~1.0.71,
+a plain object on 1.0.109:
 
 ```text
-.toolArgs | fromjson | .command
+.toolArgs | fromjson | .command   # string form
+.toolArgs.command                 # object form
 ```
 
 The guard checks the Codex/Claude path first, Antigravity second, and Copilot's
-double-decoded path third. When `AI_MEMORY_GUARD_OUTPUT=copilot-json`, deny emits:
+double-decoded then object paths after. When `AI_MEMORY_GUARD_OUTPUT=copilot-json`, deny emits:
 
 ```json
 {"permissionDecision":"deny","permissionDecisionReason":"..."}

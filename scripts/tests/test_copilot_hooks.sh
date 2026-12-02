@@ -198,6 +198,12 @@ PY
     fi
 fi
 
+sed 's|printf fixture > fixture-tool.txt|gh pr merge 42|' \
+    "$REPO/scripts/tests/fixtures/copilot/pre_tool_use_bash_object.json" > "$TMP/pre_tool_use_object_deny.json"
+AI_MEMORY_ROLE=task AI_MEMORY_GUARD_OUTPUT=copilot-json bash "$GUARD" \
+    < "$TMP/pre_tool_use_object_deny.json" > "$GUARD_OUT" 2>"$GUARD_ERR"
+assert_contains "$(cat "$GUARD_OUT")" '"permissionDecision":"deny"' "guard: Copilot >=1.0.109 object toolArgs is denied (not fail-open)"
+
 AI_MEMORY_ROLE=task AI_MEMORY_GUARD_OUTPUT=copilot-json bash "$GUARD" \
     < "$TMP/pre_tool_use_bash.json" > "$GUARD_OUT" 2>"$GUARD_ERR"
 RC=$?

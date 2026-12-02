@@ -1,0 +1,8 @@
+{
+  "sessionId": "346bd63a-86b7-4783-8647-7d043c756620",
+  "timestamp": 1794511660621,
+  "cwd": "/tmp/copilot-probe",
+  "toolCallId": "toolu_013P6jYxfaWWtWW2FNXh8yb2",
+  "toolName": "bash",
+  "toolArgs": {"command": "printf fixture > fixture-tool.txt", "description": "Run the specified printf command"}
+}

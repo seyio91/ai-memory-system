@@ -227,6 +227,8 @@ else
     CMDLINE="$(printf '%s' "$INPUT" | json_get_path tool_input command)"
     [ -n "$CMDLINE" ] || CMDLINE="$(printf '%s' "$INPUT" | json_get_path toolCall args CommandLine)"
     [ -n "$CMDLINE" ] || CMDLINE="$(printf '%s' "$INPUT" | json_get_encoded_path toolArgs command)"
+    # Copilot >= 1.0.109 sends toolArgs as an object, not an encoded string.
+    [ -n "$CMDLINE" ] || CMDLINE="$(printf '%s' "$INPUT" | json_get_path toolArgs command)"
 fi
 
 if [ ! -f "$REPO/scripts/deny-list.txt" ]; then
