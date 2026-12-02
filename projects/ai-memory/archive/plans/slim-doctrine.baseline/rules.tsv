@@ -1,0 +1,110 @@
+H1	3-6	cut:header-prose (ships/updated on every sync); 'Do not edit... orchestrator.local.md' carried by H1b	tracked engine doctrine
+H1b	4-6	reworded	personal additions go in `orchestrator.local.md`
+H2	8-9	keep	Precedence: `identity.md` hard rules
+H3	11-14	reworded	Paths below are relative to the memory root
+T1	18	keep	Three task tiers
+T2	19-21	reworded (examples "what does X do" / "how should we approach Y" cut: "read-only investigation, explain / compare" already defines Tier 1)	read-only investigation
+T3	22-23	reworded	Quick actionable item
+T3b	52-53	merged:T3	costs more than doing
+T3c	232-233	merged:T3	just read the single file
+T4	24-28	reworded	Large / non-trivial actionable task
+T4b	26-27 frontmatter fields	cut:loaded-at:commands/new-plan.md	status: draft
+T5	30,32-34	reworded	tracks **plan execution** only
+T5c	33-34 nudge scope (for this classification) and reason	reworded	plan-mode for this classification
+T5d	33-34	reworded	not this system's workflow
+T5b	30-32	cut:another-row-carries (T5; T3/T4: no todo.md entry)	tracks **plan execution** only
+B1	36-39	reworded	A feature with open
+B1d	38-39 feature kinds list (new functionality, subsystem, integration, architecture decision)	cut:loaded-at:skills/design-brainstorm/SKILL.md	a new subsystem, a new integration, or a real architecture decision
+B1b	40-42 skill process + fold target	cut:loaded-at:skills/design-brainstorm/SKILL.md	Propose 2-3 approaches
+B1c	40-42 fold target	cut:loaded-at:skills/design-brainstorm/SKILL.md	fold the design into the plan
+B2	43-44	reworded	settled shape
+B3	46-47	reworded	If execution reveals the design isn't
+B3b	47 Brainstorming is bound to the orchestrator role, not to any harness	cut:loaded-at:skills/design-brainstorm/SKILL.md	Brainstorming is an orchestrator-role activity
+B4	47-49,126	merged:B3 (executors never brainstorm / diverged design -> stops and reports)	Executors never brainstorm
+O1	51-53	reworded	Orchestrator role
+D1	54-60	reworded	`--role task`
+D2	57	keep	executor.sh --role <role> --which
+D3	58-60	keep	prints `subagent`
+D4	61-63	keep	EXECUTOR_USE_SUBAGENT
+D5	63-66	keep	Run `--run` as a background task
+D5b	64-67 why background (2 min timeout, exit 143, subagent no limit)	cut:explained-in:docs/workflow.md	foreground
+D6	68-69	reworded	per-harness `exec_*` resolution
+H4	70-72	reworded	Hard rules bind every executor
+H4b	72-73	keep	a subagent prompt MUST
+H4c	73-75 PreToolUse enforces / defence in depth	cut:explained-in:docs/workflow.md	defence in depth
+H4d	75-76 codex default.rules	cut:explained-in:docs/workflow.md	default.rules
+E1	77-79	reworded	Evidence before claims
+E2	80-81	reworded	diverged: no | yes
+V1	82-83	reworded	`validate` role
+V1b	83-84 read-only, verifies never repairs	cut:loaded-at:agents/validator.md	read-only: verify work and never repair it
+V2	84-85	reworded	cross-model by default
+V2b	84-85 why orchestrator's plane	cut:explained-in:docs/workflow.md	the orchestrator's own plane
+V3	86-87 Part A content (criteria + Verify, pass/fail evidence)	cut:loaded-at:agents/validator.md	Part A — contract
+V4	88-89 goal_check adds Goal check BLOCKED (goal), check-plan-drift.sh	cut:loaded-at:agents/validator.md	BLOCKED (goal)
+V4b	88-89 check-plan-drift.sh	cut:loaded-at:agents/validator.md	check-plan-drift.sh
+V5	89-90	reworded	stop and
+V5b	90	keep	Fallbacks: `docs/workflow.md`
+V6	91-94 incl. single-phase change meeting the bar still validated	reworded	Invoke it on your judgment
+V6b	93-94	reworded	change meeting this bar still gets validated
+V7	95-96 Part B review, cold pass then hypotheses in own pass	cut:loaded-at:agents/validator.md	Do the cold pass first
+V7b	96 hypotheses separate pass	cut:loaded-at:agents/validator.md	in a separate pass
+V8	97-98 hypotheses never by resuming; fresh invocation	reworded	fresh invocation
+V8b	98 defect classes and cold-first procedure	cut:loaded-at:agents/validator.md	recurring defect classes
+V9	99-101 goal_check yes only last phase final	reworded	`goal_check:`
+V9b	100-101 scope fix-round default | final once per phase before PR-READY	reworded	`scope:`
+V9c	101-103 risk default phase Risk; high cross-model, no same-model fallback, escalate	reworded	`risk:`
+V9d	102-103 risk tier meanings low/medium/high	cut:loaded-at:agents/validator.md	`low` runs Part A only
+V9e	103 run-it mandatory at high	cut:loaded-at:agents/validator.md	At `high`, running the deliverable is mandatory,
+V9f	104-105 hypotheses field	reworded	`hypotheses:`
+V10	106-107 executor fixes; validator re-runs A and B on fix commits	reworded	re-runs both parts
+V11	108-111 round cap	reworded	accept documented risk
+V12	112-113 PR opens only when Part A passes and no bug-grade Part B	reworded	A PR opens only when Part A passes
+V12c	95 "For code phases" Part B	cut:loaded-at:agents/validator.md	Part B — review (code phases only)
+V12b	113 validator reports, never fixes	cut:loaded-at:agents/validator.md	never repair it
+X1	114-115	reworded	single source of truth.
+X2	116-119	reworded	Archive is never read unless the user explicitly asks
+X2b	117-119 archive snapshot paths archive/plans archive/todos	cut:loaded-at:commands/todo-archive.md	archive/todos/
+X2c	117 move completed plan to archive/plans	cut:loaded-at:commands/plan-archive.md	archive/plans/
+N1	120-125	reworded	Executors never apply or merge to running infrastructure
+N1b	123	keep	`scripts/deny-list.txt`
+N2	126-129	reworded	Executors never edit the plan or guard config
+S1	130-132	reworded	Skill self-rating is on-request only
+S1c	131 Never automatic	reworded	Never automatic.
+S1b	132 an empty log is healthy	cut:explained-in:docs/harnesses/claude.md	empty log is healthy
+P1	133-135	reworded	Two-Path principle
+C1	137	keep	### Task Contract
+C2	139-141 plan-tier tasks carry success criteria; Validator checks	reworded	explicit **success criteria**
+C2b	141 without it done is opinion	cut:explained-in:docs/workflow.md	"done" is opinion
+C3	143	reworded	Plan-tier only
+C4	144-147	reworded	Best-effort by default
+C4b	146-147 missing contract is a drafted contract	reworded	a missing contract is a
+C5	148-149 checkable not aspirational	cut:loaded-at:commands/new-plan.md	running a command, or inspecting state
+C6	150-153 two levels: plan and phase	cut:loaded-at:commands/new-plan.md	for the WHOLE plan
+C6b	150-153 per-phase Verify line	cut:loaded-at:commands/new-plan.md	THIS phase alone
+C7	154-156	reworded	Validate per phase
+C8	157-158	reworded	mis-drawn
+C9	160-161	reworded	`docs/workflow.md`
+M1	165-169	reworded	Never author skills directly
+M2	170-173	reworded	Update memory immediately
+M3	174-177	reworded	Project-specific
+M4	178-180	merged:M3 (cross-project and unsure both -> working.md)	classify on `/promote-memory`
+M5	181-184	reworded	holds what stays true
+M5c	177 "and the active goal"	cut:explained-in:docs/knowledge-lifecycle.md	the active goal in `todo.md`
+M5b	183-184 memory_write_guard.sh note	cut:explained-in:docs/harnesses/claude.md	memory_write_guard.sh
+M6	185-187	reworded	Checkpoint before pauses
+M6b	185-186 checkpoint field list task/done/next/blockers/resume	cut:loaded-at:commands/checkpoint.md	**Resume:**
+M7	188-190	reworded	Promote durable scratchpad entries
+M7b	188-190 promote targets domain/memory.md/wiki	cut:loaded-at:commands/promote-memory.md	[wiki:<slug>]
+M8	191-195	reworded	Offer to file non-trivial synthesis
+M9	196-197	keep	Reorganize memory
+R1	199	keep	## Cross-project relationships
+R1b	201	cut:explained-in:docs/workflow.md	repos relate
+R2	201-203	reworded	## Related Projects
+R3	205-211	reworded	Delegate, don't load
+R3b	206 "to the configured executor"	cut:another-row-carries (O1: delegate via the configured executor)	via the configured executor
+R4	212-221	reworded	Plan-set execution
+R4d	219 Keep only summaries	reworded	execution order. Keep only summaries.
+R4b	212 planning and execution are separate	cut:explained-in:docs/workflow.md	Planning and execution are separate
+R4c	220-221 pause at human/CI gates	reworded	Pause at human/CI
+R5	222-226	keep	Decision stream at phase completion
+R6	227-231	reworded	Stream-first capture

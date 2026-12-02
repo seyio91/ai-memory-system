@@ -34,10 +34,15 @@
 - [x] P6 — Tracked files PR
 - [x] P7 — Whole-tree checks (needs: P3, P4, P5)
 
-### Split /checkpoint: model synthesizes, script does bookkeeping → [plan](plans/checkpoint-script-split.md)
-- [ ] P1 — Parser, prepare, identifier expansion
-- [ ] P2 — apply: validate, merge, write, report (needs: P1)
-- [x] P3 — Wire command, Codex, docs, changelog (needs: P2)
+### Slim the always-injected doctrine by removing restated text → [plan](archive/plans/slim-doctrine.md)
+- [x] P1 — Parity harness and base run — 330435a (slim-doctrine-eval); A 17/17 items 3/3
+- [x] P2 — Slim the doctrine — 2558042 (slim-doctrine); 9,998B, suite green; inventory written post-edit (diverged)
+- [x] P3 — Parity run and ship prep (needs: P1, P2) — HEAD 9590de2; B4 ≥ A all items; Opus final PR-READY round 4
+
+### Copilot guard: read object toolArgs (CLI ≥ 1.0.109) → [plan](archive/plans/copilot-guard-object-toolargs.md)
+- [x] P1 — Guard fix and test
+- [x] P2 — Docs and changelog
+- [x] P3 — Ship (needs: P1, P2) — PR #169 merged 77e5e64; CI never triggered on the PR
 
 ### opencode: deliver commands as native slash commands → [plan](archive/plans/opencode-native-commands.md)
 - [x] P1 — Spike: opencode command loading
