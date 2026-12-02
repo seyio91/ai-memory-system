@@ -63,7 +63,7 @@
 - [x] P2 — spawn.sh launcher (needs: P1)
 - [x] P3 — Orchestrator skill (needs: P1, P2)
 
-### Cut session-start context: MCP connectors, unused tools, skill listing, memory payload → [plan](plans/cut-session-start-context.md)
+### Cut session-start context: MCP connectors, unused tools, skill listing, memory payload → [plan](archive/plans/cut-session-start-context.md)
 - [x] P1 — Baseline measurement
 - [x] P2 — Instance settings: connectors, superpowers, auto-memory (needs: P1)
 - [x] P3 — Engine PR A: project-scoped skills in skills.toml — PR #166 merged
