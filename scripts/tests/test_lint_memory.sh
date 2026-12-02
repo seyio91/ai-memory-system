@@ -11,6 +11,17 @@ run_lint() { # -> sets OUT, CODE
 
 build_clean() { # build_clean <memdir> : a fully valid tree + regenerated index
     local m="$1"
+    if [ -n "${CLEAN_TMPL:-}" ]; then
+        cp -R "$CLEAN_TMPL/." "$m/"
+        return 0
+    fi
+    CLEAN_TMPL="$(mktemp -d)"
+    _build_clean_tree "$CLEAN_TMPL"
+    cp -R "$CLEAN_TMPL/." "$m/"
+}
+
+_build_clean_tree() {
+    local m="$1"
     seed_min_tree "$m"
     mkdir -p "$m/projects/good/plans" "$m/projects/good/archive/plans" \
              "$m/projects/good/archive/todos" "$m/projects/good/archive/working"
@@ -87,7 +98,7 @@ ins_targets() { # ins_targets <file> : text on stdin
 }
 
 # --- clean tree ---
-MEM="$(new_sandbox)"; trap 'rm -rf "$MEM"' EXIT
+MEM="$(new_sandbox)"; trap 'rm -rf "$MEM" "${CLEAN_TMPL:-}"' EXIT
 export MEMORY_DIR="$MEM"
 build_clean "$MEM"
 run_lint
