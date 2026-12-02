@@ -46,15 +46,27 @@ check_anchor "$VALIDATOR" "check-plan-drift.sh" "validator.md"
 check_anchor "$VALIDATOR" "\`low\` runs Part A only" "validator.md"
 check_anchor "$VALIDATOR" "Do the cold pass first" "validator.md"
 check_anchor "$VALIDATOR" "in a separate pass" "validator.md"
+check_anchor "$VALIDATOR" "recurring defect classes" "validator.md"
+check_anchor "$VALIDATOR" "Part B — review (code phases only)" "validator.md"
+check_anchor "$VALIDATOR" "At \`high\`, running the deliverable is mandatory," "validator.md"
 
 check_file "$BRAINSTORM" "design-brainstorm" "skills/design-brainstorm/SKILL.md"
 check_anchor "$BRAINSTORM" "Propose 2-3 approaches" "design-brainstorm SKILL.md"
+check_anchor "$BRAINSTORM" "Brainstorming is an orchestrator-role activity" "design-brainstorm SKILL.md"
 check_anchor "$BRAINSTORM" "fold the design into the plan" "design-brainstorm SKILL.md"
+check_anchor "$BRAINSTORM" "a new subsystem, a new integration, or a real architecture decision" "design-brainstorm SKILL.md"
+
+# The doctrine keeps the brainstorm trigger split: open design -> skill, settled shape -> /new-plan.
+assert_contains "$DOC" "A feature with open" "doctrine keeps the open-design brainstorm trigger"
+assert_contains "$DOC" "design-brainstorm" "doctrine routes open design to design-brainstorm"
+assert_contains "$DOC" "settled shape" "doctrine keeps the settled-shape trigger"
+assert_contains "$DOC" "straight to \`/new-plan\`" "doctrine routes settled shape straight to /new-plan"
 
 check_file "$NEWPLAN" "commands/new-plan.md" "commands/new-plan.md"
 check_anchor "$NEWPLAN" "running a command, or inspecting state" "new-plan.md"
 check_anchor "$NEWPLAN" "for the WHOLE plan" "new-plan.md"
 check_anchor "$NEWPLAN" "THIS phase alone" "new-plan.md"
+check_anchor "$NEWPLAN" "status: draft" "new-plan.md"
 
 check_file "$CHECKPOINT" "/checkpoint" "commands/checkpoint.md"
 check_anchor "$CHECKPOINT" "**Resume:**" "checkpoint.md"

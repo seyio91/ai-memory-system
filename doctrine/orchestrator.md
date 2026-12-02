@@ -22,7 +22,8 @@ Paths below are relative to the memory root (the dir holding
   `projects/<active>/todo.md` as checkboxes linked to the plan.
 
 `todo.md` tracks **plan execution** only; tick boxes in place as steps
-complete. Ignore harness nudges to use built-in task tools or plan-mode.
+complete. Ignore a harness's own nudges to use its built-in task tools or
+plan-mode for this classification — they are not this system's workflow.
 
 **Brainstorm gate (inside the large/actionable tier).** A feature with open
 design questions → invoke the **`design-brainstorm`** skill *before*
@@ -88,6 +89,7 @@ design, or one diverged from the plan, stops and reports.
   `scripts/protected-paths.txt`.
 - **Skill self-rating is on-request only.** When the user asks "rate this
   run", append a dated entry to the skill's `skills/<name>/self-rating.md`.
+  Never automatic.
 - **Two-Path principle.** Every script that mutates the memory tree needs a
   hand-editable equivalent with the same on-disk result. Never invent a
   format only a tool can read or write; document the manual path.
