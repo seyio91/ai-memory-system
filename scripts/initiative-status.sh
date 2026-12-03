@@ -53,7 +53,9 @@
 
 set -uo pipefail
 
-HERE="$(cd "$(dirname "$0")" && pwd)"
+HERE="$0"
+case "$HERE" in */*) HERE="${HERE%/*}"; [ -n "$HERE" ] || HERE=/ ;; *) HERE=. ;; esac
+HERE="$(cd "$HERE" && pwd)"
 . "$HERE/_lib.sh"
 
 usage() {
@@ -102,7 +104,8 @@ esac
 
 # Decision-stream grammar is shared with lint-memory.sh and the 1.7.0
 # migration.
-DS_LIB="$(cat "$HERE/lib/decision-stream.awk" 2>/dev/null)"
+DS_LIB=""
+[ -f "$HERE/lib/decision-stream.awk" ] && [ -r "$HERE/lib/decision-stream.awk" ] && DS_LIB="$(<"$HERE/lib/decision-stream.awk")"
 [ -n "$DS_LIB" ] || { echo "initiative-status: missing $HERE/lib/decision-stream.awk" >&2; exit 1; }
 
 # list_proposed — each valid-head proposed entry in full (head plus its
@@ -138,7 +141,8 @@ if [ "$LIST" -eq 1 ]; then
     exit $?
 fi
 
-IT_LIB="$(cat "$HERE/lib/initiative-targets.awk" 2>/dev/null)"
+IT_LIB=""
+[ -f "$HERE/lib/initiative-targets.awk" ] && [ -r "$HERE/lib/initiative-targets.awk" ] && IT_LIB="$(<"$HERE/lib/initiative-targets.awk")"
 [ -n "$IT_LIB" ] || { echo "initiative-status: missing $HERE/lib/initiative-targets.awk" >&2; exit 1; }
 
 target_ids=()

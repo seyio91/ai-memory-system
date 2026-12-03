@@ -33,19 +33,40 @@ LINE_BUDGET_BYTES=400
 # PROJECT lookup at. Resolving harnesses from MEMORY_DIR would break the
 # moment MEMORY_DIR pointed at a worktree or a test sandbox that carries no
 # harnesses/ of its own.
+_cms_dir() {
+    _CMS_R="$1"
+    while [ "${#_CMS_R}" -gt 1 ] && [ "${_CMS_R%/}" != "$_CMS_R" ]; do _CMS_R="${_CMS_R%/}"; done
+    case "$_CMS_R" in
+        /) ;;
+        */*)
+            _CMS_R="${_CMS_R%/*}"
+            while [ "${#_CMS_R}" -gt 1 ] && [ "${_CMS_R%/}" != "$_CMS_R" ]; do _CMS_R="${_CMS_R%/}"; done
+            [ -n "$_CMS_R" ] || _CMS_R=/
+            ;;
+        *) _CMS_R=. ;;
+    esac
+}
+_cms_base() {
+    _CMS_R="$1"
+    while [ "${#_CMS_R}" -gt 1 ] && [ "${_CMS_R%/}" != "$_CMS_R" ]; do _CMS_R="${_CMS_R%/}"; done
+    [ "$_CMS_R" = / ] || _CMS_R="${_CMS_R##*/}"
+}
 _cms_resolve() {
-    local p="$1" t
+    local p="$1" t d
     while [ -L "$p" ]; do
         t="$(readlink "$p")"
         case "$t" in
             /*) p="$t" ;;
-            *)  p="$(dirname "$p")/$t" ;;
+            *)  _cms_dir "$p"; p="$_CMS_R/$t" ;;
         esac
     done
-    ( cd "$(dirname "$p")" && printf '%s/%s\n' "$(pwd)" "$(basename "$p")" )
+    _cms_dir "$p"; d="$_CMS_R"
+    _cms_base "$p"
+    ( cd "$d" && printf '%s/%s\n' "$(pwd)" "$_CMS_R" )
 }
 _cms_self="$(_cms_resolve "$0")"
-ENGINE_ROOT="$(cd "$(dirname "$_cms_self")/.." && pwd)"
+_cms_dir "$_cms_self"
+ENGINE_ROOT="$(cd "$_CMS_R/.." && pwd)"
 # Test seam (same var executor.sh uses for the same reason): override to point
 # at a fixture registry without standing up a whole fake install.
 HARNESSES_DIR="${AI_MEMORY_HARNESSES_DIR:-$ENGINE_ROOT/harnesses}"
@@ -528,7 +549,9 @@ _cms_load_manifests() {
         format="${fields#*$'\t'}"
         [ -n "$cap" ] || continue
         case "$cap" in *[!0-9]*) continue ;; esac
-        harness="$(basename "$(dirname "$manifest")")"
+        _cms_dir "$manifest"
+        _cms_base "$_CMS_R"
+        harness="$_CMS_R"
         [ -n "$format" ] || format=xml
         _cms_harnesses[${#_cms_harnesses[@]}]="$harness"
         _cms_formats[${#_cms_formats[@]}]="$format"
