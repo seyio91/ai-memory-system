@@ -1,7 +1,8 @@
 ---
 plan: speed-up-test-lint-memory
-status: in_progress
+status: done
 created: 2026-12-02
+completed: 2026-12-07
 owner: claude (orchestrator)
 task_provider: local
 task_ref: speed-up-test-lint-memory-sh
