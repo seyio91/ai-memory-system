@@ -7,6 +7,11 @@
 
 ## Active
 
+### Speed up test_lint_memory.sh → [plan](plans/speed-up-test-lint-memory.md)
+- [x] P1 — Baseline and shim — 3183s, 370 ok/0 FAIL, 45 execs/lint; mismatch empty (20-call + live)
+- [x] P2 — Build the clean fixture once in test_lint_memory.sh (needs: P1) — 68f978b; R1=2, R2 identical, 3183→2861s
+- [x] P3 — Cut process spawns in lint-memory.sh (needs: P1) — ff002d1; execs 153→77, parity clean, 1470s (−54%); PR #170 merged f0de690, CI green both OSes
+
 ### Skill-audit fixes 1–17 on local skills → [plan](archive/plans/skill-audit-local-fixes.md)
 - [x] P1 — kyverno skills (gitignored, no commit)
 - [x] P2 — review/okta/scan skills (project-scan rides P4 PR)

@@ -1,7 +1,7 @@
 ---
 topic: ai-memory
 scope: project
-summary: The markdown-only Claude Code memory system itself — hooks, slash commands, scripts, and the schema/wiki/scratchpad tree (this repo is the source copy)
+summary: This markdown memory system — hooks, commands, scripts, schema/wiki/scratchpad tree (source copy)
 repo_path: $MEMORY_DIR
 repo: https://github.com/seyio91/ai-memory-system.git
 ---
@@ -14,8 +14,10 @@ Three layers: **schema** (`identity.md`, doctrine — outranks everything), **wi
 ## Commands
 - `bash scripts/run-tests.sh` — the gate. Never gate on `--only` / `--changed` / `--tests-only`; `--tests-only` prints no partial-run banner.
 - Locally, run the suite with signing off or the release/sync fixtures fail spuriously: `GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=tag.gpgsign GIT_CONFIG_VALUE_1=false`.
+- **Full suite runs on CI only, never locally** (user rule 2026-12-02): locally run just the test files for what changed (`--only PAT`). Endpoint security makes each process start ~70ms here — the full suite takes hours locally vs ~5 min on the macOS runner.
 
 ## Conventions
+- **Personal memory is gitignored — never commit it or flag it as uncommitted** (user rule). Tracked exceptions: `projects/ai-memory/` (minus `working*.md`), domain `_template`/`agent-tooling`/`codex`, skills `design-brainstorm`/`project-scan`/`skill-audit`. `.gitignore` is the authority.
 - **`git-cli commit --all` skips untracked files** — `git add` new files explicitly first.
 - Conventional commits with a scope: `feat(lint):`, `fix(guard):`, `docs(codex):`; housekeeping is `chore(ai-memory):`.
 
