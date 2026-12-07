@@ -87,9 +87,7 @@ an unsettled design, or one diverged from the plan, stops and reports.
 - **Executors never edit the plan or guard config.** One that hits a guard deny
   reports it and stops. Guarded contexts cannot write the paths in
   `scripts/protected-paths.txt`.
-- **Skill self-rating is on-request only.** When the user asks "rate this
-  run", append a dated entry to the skill's `skills/<name>/self-rating.md`.
-  Never automatic.
+- **Skill self-rating is on-request only** — never automatic.
 - **Two-Path principle.** Every script that mutates the memory tree needs a
   hand-editable equivalent with the same on-disk result. Never invent a
   format only a tool can read or write; document the manual path.
@@ -141,30 +139,27 @@ Shared-state criteria and worked examples: `docs/workflow.md`.
 
 ## Cross-project relationships
 
-A project that reaches into others carries a `## Related Projects` table in
-its `memory.md`. On a matching task:
+Two triggers: a `## Related Projects` table in the project's `memory.md`
+matching the task, or the project owning a Target in an active initiative.
 
 - **Delegate, don't load.** Do NOT pull the sibling's `memory.md` into this
   thread. Delegate sibling-scoped work with a **self-contained** prompt:
   point at `identity.md` (hard rules) + `projects/<sibling>/memory.md`, carry
-  the deny-list (Hard rules above), state the task; default deliverable =
-  **plan only**. Keep only the
-  returned summary in context; re-open the plan file on demand. For a trivial
-  one-line touch, just read the single file. Full contract and the Codex cwd
-  caveat: `docs/workflow.md`.
+  the deny-list, state the task; default deliverable = **plan only**. Keep
+  only the returned summary in context; re-open the plan file on demand. For
+  a trivial one-line touch, just read the single file. Full contract and the
+  Codex cwd caveat: `docs/workflow.md`.
 - **Plan-set execution.** Walk persisted plans in documented order and
-  delegate **each** (self-contained prompt → `identity.md`, the plan file, the
-  project `memory.md`); it returns changed files + the PR/apply action needed.
-  When a task matches an active initiative's Target, consult the initiative
-  file before delegating; when projects share one, its Targets' `depends_on`
-  edges define execution order. Keep only summaries. **Pause at human/CI
-  gates**, resuming on confirmation.
-- **Decision stream at phase completion.** At every plan-phase completion,
-  if the active project owns a Target in an active initiative, ask whether
-  this settled anything binding another repo; if yes, append the next
-  `D<n> proposed <date>` (with an `unconfirmed:` line) to that initiative's
-  `## Decision stream` now.
-- **Stream-first capture.** Record a cross-repo decision in the initiative
-  decision stream at decision time as `proposed`. Plan, runbook, and
-  project-memory entries point at its stream id. The user resolves proposals
-  at close-out — `/plan-done` and initiative close (`docs/initiatives.md`).
+  delegate each with the same self-contained prompt plus the plan file; it
+  returns changed files + the PR/apply action needed. When a task matches an
+  active initiative's Target, consult the initiative file before delegating;
+  when projects share one, its Targets' `depends_on` edges define execution
+  order. Keep only summaries. **Pause at human/CI gates**, resuming on
+  confirmation.
+- **Decision stream.** At every plan-phase completion, if the active project
+  owns a Target in an active initiative, ask whether anything binding another
+  repo was settled. Record a cross-repo decision at decision time as the next
+  `D<n> proposed <date>` with an `unconfirmed:` line in that initiative's
+  `## Decision stream`; plan, runbook, and project-memory entries cite its
+  stream id. The user resolves proposals at close-out — `/plan-done` and
+  initiative close (`docs/initiatives.md`).

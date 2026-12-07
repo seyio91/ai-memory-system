@@ -13,7 +13,7 @@ CORE_FILE="${ORCH_CORE_FILE:-$REPO_ROOT/doctrine/orchestrator.md}"
 
 # Byte ceiling pins the dedupe (plan: Phase 1 size gate). Raise only deliberately,
 # after re-measuring that the core still needs the extra room.
-MAX_BYTES=10500
+MAX_BYTES=10100
 
 assert_file "$CORE_FILE" "doctrine/orchestrator.md exists"
 
