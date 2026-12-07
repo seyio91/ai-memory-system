@@ -17,6 +17,7 @@ CHECKPOINT="${CHECKPOINT_FILE:-$REPO_ROOT/commands/checkpoint.md}"
 PROMOTE="${PROMOTE_FILE:-$REPO_ROOT/commands/promote-memory.md}"
 PLAN_ARCHIVE="${PLAN_ARCHIVE_FILE:-$REPO_ROOT/commands/plan-archive.md}"
 TODO_ARCHIVE="${TODO_ARCHIVE_FILE:-$REPO_ROOT/commands/todo-archive.md}"
+SELF_RATING="${SELF_RATING_FILE:-$REPO_ROOT/scripts/partials/self-rating.md}"
 
 assert_file "$DOCTRINE" "doctrine/orchestrator.md exists"
 DOC="$(cat "$DOCTRINE")"
@@ -79,5 +80,10 @@ check_anchor "$PLAN_ARCHIVE" "archive/plans/" "plan-archive.md"
 
 check_file "$TODO_ARCHIVE" "/todo-archive" "commands/todo-archive.md"
 check_anchor "$TODO_ARCHIVE" "archive/todos/" "todo-archive.md"
+
+# Self-rating detail lives in the skill partial; the doctrine keeps only the on-request rule.
+check_anchor "$SELF_RATING" "Do not rate automatically" "scripts/partials/self-rating.md"
+check_anchor "$SELF_RATING" "skills/<this-skill>/self-rating.md" "scripts/partials/self-rating.md"
+assert_contains "$DOC" "on-request only" "doctrine keeps skill self-rating on-request only"
 
 finish
