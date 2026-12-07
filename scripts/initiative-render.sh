@@ -55,7 +55,9 @@
 
 set -uo pipefail
 
-HERE="$(cd "$(dirname "$0")" && pwd)"
+HERE="$0"
+case "$HERE" in */*) HERE="${HERE%/*}"; [ -n "$HERE" ] || HERE=/ ;; *) HERE=. ;; esac
+HERE="$(cd "$HERE" && pwd)"
 . "$HERE/_lib.sh"
 
 usage() {
@@ -77,7 +79,8 @@ done
 INITIATIVE="$MEMORY_DIR/initiatives/$SLUG.md"
 [ -f "$INITIATIVE" ] || { echo "initiative-render: initiative not found: $INITIATIVE" >&2; exit 1; }
 
-DS_LIB="$(cat "$HERE/lib/decision-stream.awk" 2>/dev/null)"
+DS_LIB=""
+[ -f "$HERE/lib/decision-stream.awk" ] && [ -r "$HERE/lib/decision-stream.awk" ] && DS_LIB="$(<"$HERE/lib/decision-stream.awk")"
 [ -n "$DS_LIB" ] || { echo "initiative-render: missing $HERE/lib/decision-stream.awk" >&2; exit 1; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/initiative-render.XXXXXX")" || exit 1
@@ -101,7 +104,9 @@ bash "$HERE/initiative-status.sh" --tsv "$SLUG" > "$TSV" 2> "$TMP/tsv.err" || {
     echo "initiative-render: initiative-status.sh --tsv failed for $SLUG" >&2
     exit 1
 }
-grep '^WARNING:' "$TMP/tsv.err" >&2 || true
+while IFS= read -r tsv_err_line || [ -n "$tsv_err_line" ]; do
+    case "$tsv_err_line" in WARNING:*) printf '%s\n' "$tsv_err_line" >&2 ;; esac
+done < "$TMP/tsv.err"
 
 # fm_list <field> — a frontmatter list as one item per line: inline
 # `[a, "b", 'c']` (or `a, b`) or a YAML block list (`field:` then `  - a` lines).

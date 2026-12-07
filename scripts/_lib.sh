@@ -14,7 +14,9 @@ MEMORY_DIR="${MEMORY_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 # Claude hook can use them without loading _lib; source it here so _lib callers
 # (e.g. checkpoint writers) share the one definition. Guarded: some tests copy
 # _lib.sh into a minimal sandbox without its companion — degrade rather than abort.
-_MEMLIB_CORE="$(dirname "${BASH_SOURCE[0]}")/content-core.sh"
+_MEMLIB_CORE="${BASH_SOURCE[0]}"
+case "$_MEMLIB_CORE" in */*) _MEMLIB_CORE="${_MEMLIB_CORE%/*}"; [ -n "$_MEMLIB_CORE" ] || _MEMLIB_CORE=/ ;; *) _MEMLIB_CORE=. ;; esac
+_MEMLIB_CORE="$_MEMLIB_CORE/content-core.sh"
 [ -f "$_MEMLIB_CORE" ] && . "$_MEMLIB_CORE"
 
 # guard_scope_resolve — normalise AI_MEMORY_GUARD_SCOPE (config.local.sh or the
@@ -357,11 +359,45 @@ resolve_repo_path() {
     return 1
 }
 
+_fm_scan() {
+    _FM_FOUND=0
+    _FM_VAL=""
+    local line first=1 t
+    while IFS= read -r line || [ -n "$line" ]; do
+        if [ "$first" -eq 1 ]; then
+            first=0
+            case "$line" in
+                ---*) t="${line#---}"; case "$t" in *[![:space:]]*) return 0 ;; esac ;;
+                *) return 0 ;;
+            esac
+            continue
+        fi
+        case "$line" in
+            ---*) t="${line#---}"; case "$t" in *[![:space:]]*) ;; *) return 0 ;; esac ;;
+        esac
+        case "$line" in
+            "$2":*)
+                t="${line#"$2":}"
+                t="${t#"${t%%[![:space:]]*}"}"
+                _FM_VAL="${t%"${t##*[![:space:]]}"}"
+                _FM_FOUND=1
+                return 0
+                ;;
+        esac
+    done < "$1"
+    return 0
+}
+
 # extract_fm_field — pull a scalar field from the YAML frontmatter at the top
 # of a markdown file. Prints empty string if frontmatter or field is missing.
 #   extract_fm_field <file> <field-name>
 extract_fm_field() {
     local file="$1" field="$2"
+    if [ -f "$file" ] && [ -r "$file" ]; then
+        _fm_scan "$file" "$field"
+        [ "$_FM_FOUND" -eq 1 ] && printf '%s\n' "$_FM_VAL"
+        return 0
+    fi
     awk -v f="$field" '
         BEGIN { in_fm = 0 }
         NR == 1 && /^---[[:space:]]*$/ { in_fm = 1; next }

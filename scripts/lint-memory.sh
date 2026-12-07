@@ -5,7 +5,9 @@
 # Exit 0 if clean, 1 if any ERROR or WARN was emitted.
 set -uo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$0"
+case "$SCRIPT_DIR" in */*) SCRIPT_DIR="${SCRIPT_DIR%/*}"; [ -n "$SCRIPT_DIR" ] || SCRIPT_DIR=/ ;; *) SCRIPT_DIR=. ;; esac
+SCRIPT_DIR="$(cd "$SCRIPT_DIR" && pwd)"
 . "$SCRIPT_DIR/_lib.sh"
 
 INDEX="$MEMORY_DIR/index.md"
@@ -17,10 +19,37 @@ emit() {
     FOUND=1
 }
 
+NL=$'\n'
+INDEX_OK=0
+INDEX_TXT=""
+if [ -f "$INDEX" ] && [ -r "$INDEX" ]; then
+    INDEX_TXT="$(<"$INDEX")"
+    INDEX_OK=1
+fi
+
+index_has() {
+    if [ "$INDEX_OK" -eq 1 ]; then
+        case "$INDEX_TXT" in *"$1"*) return 0 ;; esac
+        return 1
+    fi
+    grep -qF "$1" "$INDEX"
+}
+
+file_has_line() {
+    local txt
+    if [ -f "$2" ] && [ -r "$2" ]; then
+        txt="$(<"$2")"
+        case "$NL$txt$NL" in *"$NL$1$NL"*) return 0 ;; esac
+        return 1
+    fi
+    grep -qxF "$1" "$2"
+}
+
 # Decision-stream grammar lives in lib/decision-stream.awk (shared with
 # initiative-status.sh and the 1.7.0 migration); this is only the lint program.
 # Paths reach awk through ENVIRON: -v would interpret backslash escapes in them.
-DS_LIB="$(cat "$SCRIPT_DIR/lib/decision-stream.awk" 2>/dev/null)"
+DS_LIB=""
+[ -f "$SCRIPT_DIR/lib/decision-stream.awk" ] && [ -r "$SCRIPT_DIR/lib/decision-stream.awk" ] && DS_LIB="$(<"$SCRIPT_DIR/lib/decision-stream.awk")"
 read -r -d '' DS_LINT_PROG <<'AWK' || true
 BEGIN { file = ENVIRON["DS_FILE"]; lt = ENVIRON["DS_LT"] + 0; ds_reset(); nt = split(ENVIRON["DS_TOPICS"], tl, "\n") }
 function flush(   legacy) {
@@ -123,7 +152,8 @@ AWK
 # ds_streq). Prints finished findings; `TASK<sep>id<sep>task` lines feed the
 # cross-file task-ref check and `META<sep>targets<sep>n` the fence check. The
 # frontmatter `envs:` list arrives newline-separated in IL_ENVS.
-IT_LIB="$(cat "$SCRIPT_DIR/lib/initiative-targets.awk" 2>/dev/null)"
+IT_LIB=""
+[ -f "$SCRIPT_DIR/lib/initiative-targets.awk" ] && [ -r "$SCRIPT_DIR/lib/initiative-targets.awk" ] && IT_LIB="$(<"$SCRIPT_DIR/lib/initiative-targets.awk")"
 LINT_SEP=$(printf '\034')
 read -r -d '' INIT_LINT_PROG <<'AWK' || true
 function lt_trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
@@ -297,7 +327,7 @@ if [ -f "$INDEX" ]; then
         [ -e "$f" ] || continue
         case "$f" in *"/_template/"*) continue;; esac
         name="${f%/*}"; name="${name##*/}"
-        if ! grep -qF "| $name |" "$INDEX"; then
+        if ! index_has "| $name |"; then
             emit "WARN:  $f orphan — project '$name' not in index.md (run /reindex)"
         fi
     done
@@ -307,8 +337,8 @@ if [ -f "$INDEX" ]; then
         # never appear in the index — mirrors the */_template/* skip above.
         case "$f" in */_template.md) continue;; esac
         topic=$(extract_fm_field "$f" "topic")
-        [ -z "$topic" ] && topic="$(basename "$f" .md)"
-        if ! grep -qF "| $topic |" "$INDEX"; then
+        [ -z "$topic" ] && { topic="${f##*/}"; topic="${topic%.md}"; }
+        if ! index_has "| $topic |"; then
             emit "WARN:  $f orphan — domain '$topic' not in index.md (run /reindex)"
         fi
     done
@@ -332,13 +362,13 @@ for f in "$MEMORY_DIR"/projects/*/memory.md; do
     [ -e "$f" ] || continue
     case "$f" in *"/_template/"*) continue;; esac
     for section in "${REQUIRED_PROJECT_SECTIONS[@]}"; do
-        if ! grep -qxF "$section" "$f"; then
+        if ! file_has_line "$section" "$f"; then
             emit "WARN:  $f missing section: $section"
         fi
     done
     for entry in "${OBSOLETE_PROJECT_SECTIONS[@]}"; do
         section="${entry%%|*}"
-        if grep -qxF "$section" "$f"; then
+        if file_has_line "$section" "$f"; then
             emit "WARN:  $f obsolete section: $section — ${entry#*|}"
         fi
     done
@@ -346,7 +376,7 @@ done
 
 for f in "$MEMORY_DIR"/domain/*.md; do
     [ -e "$f" ] || continue
-    if ! grep -qxF "## Knowledge" "$f"; then
+    if ! file_has_line "## Knowledge" "$f"; then
         emit "WARN:  $f missing section: ## Knowledge"
     fi
 done
@@ -691,13 +721,29 @@ for f in "$MEMORY_DIR"/initiatives/*.md; do
     #      checks, never the status, unmigrated or malformed-head checks. An id on
 #      more than one head is one WARN unless all copies but one are superseded.
     fm_lists="$(awk "$FM_LISTS_PROG" "$f")"
-    fm_envs="$(printf '%s\n' "$fm_lists" | sed -n 's/^e://p')"
-    fm_topics="$(printf '%s\n' "$fm_lists" | sed -n 's/^t://p')"
+    fm_envs=""
+    fm_topics=""
+    while IFS= read -r fm_line; do
+        case "$fm_line" in
+            e:*) fm_envs="$fm_envs${fm_envs:+$NL}${fm_line#e:}" ;;
+            t:*) fm_topics="$fm_topics${fm_topics:+$NL}${fm_line#t:}" ;;
+        esac
+    done <<<"$fm_lists"
 
     if [ "$kind" = "initiative" ]; then
-        legacy_mark=$(extract_fm_field "$f" legacy_through | tr -d '\r')
-        legacy_num=$(printf '%s\n' "$legacy_mark" | sed -n 's/^D\([0-9][0-9]*\)$/\1/p')
-        legacy_present=$(awk 'NR == 1 { if ($0 !~ /^---[[:space:]]*$/) exit; next } /^---[[:space:]]*$/ { exit } /^legacy_through:/ { print 1; exit }' "$f")
+        legacy_mark=$(extract_fm_field "$f" legacy_through)
+        legacy_mark="${legacy_mark//$'\r'/}"
+        legacy_num=""
+        case "$legacy_mark" in
+            D[0-9]*) case "${legacy_mark#D}" in *[!0-9]*) ;; *) legacy_num="${legacy_mark#D}" ;; esac ;;
+        esac
+        legacy_present=""
+        if [ -f "$f" ] && [ -r "$f" ]; then
+            _fm_scan "$f" legacy_through
+            [ "$_FM_FOUND" -eq 1 ] && legacy_present=1
+        else
+            legacy_present=$(awk 'NR == 1 { if ($0 !~ /^---[[:space:]]*$/) exit; next } /^---[[:space:]]*$/ { exit } /^legacy_through:/ { print 1; exit }' "$f")
+        fi
         if [ -n "$legacy_present" ] && [ -z "$legacy_num" ]; then
             emit "WARN:  $f legacy_through '$legacy_mark' is not D<n> — nothing is treated as legacy"
         fi
