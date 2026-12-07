@@ -6,6 +6,109 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-07
+### Breaking
+
+- **Initiatives use a new one-line-status format with generated views.** A Target
+  status is now `<open|blocked|done|closed> · next: <session — action> · blocked_by: <…|none>`
+  (terminal states alone), with a `- scope:` line; `next_actor:` is gone. Per-env work is
+  split into `<project>/<name>@<env>` Targets driven by frontmatter `envs:`, finished Targets
+  move to a `### Closed` table, and decisions gain `topics:`/`topic:`, `AMENDS` and `→ Dn`
+  forward pointers (an amendment is now a new entry). `## Now`, `## Environment matrix` and
+  `## Current rules` are generated into fences by `initiative-render.sh --write`, and the
+  progress log lives at `initiatives/logs/<slug>.md`, moving to `initiatives/archive/logs/`
+  on close. The old format is no longer parsed: `lint-memory.sh` reports an ERROR and
+  `initiative-status.sh` refuses the file. A duplicate Target id is now an ERROR (was a
+  WARN), and an interactive Target with no status is an ERROR that `initiative-status.sh`
+  also refuses. The 3.0.0 migration rewrites existing initiatives; an abandoned (`closed`)
+  Target keeps its heading and never satisfies a dependency; see UPGRADING.md.
+
+### Added
+
+- **The `Agent` tool is now guarded against the executor role's model.** A claude install
+  registers a `PreToolUse:Agent` hook (`harnesses/claude/hooks/agent_model_guard.sh`) that
+  denies an `Agent` call whose `model` does not match the family configured for its role
+  (`scripts/executor.sh --role <role> --which`), so a subagent cannot silently run on the
+  session model. A bare `subagent` executor means sonnet is expected. It fails open when `executor.sh` is missing or exits non-zero, `python3` is absent, input is unparseable, the executor is `cli:`, `--which` exits 0 but prints something unrecognised (including empty output), the configured model family is unrecognised, `HOME` and `MEMORY_DIR` are both unset, and for the exempt types (`fork`, `claude-code-guide`, `statusline-setup`).
+  Re-run `install.sh` to register it.
+- **The initiative Now view leads with what needs you.** `## Now` now has five sections in
+  order: Decisions needed, Waiting on you, Sessions to start, Blocked, Open proposals. A
+  Target whose `next:` starts with `user —` is under Waiting on you; other ready Targets are
+  under Sessions to start. Decisions needed lists each `proposed` D-id cited in a Target's
+  `blocked_by:` with the Targets it holds up, and those ids are marked `(blocking)` in Open
+  proposals. Blocked rows are sorted by how much they hold up, and dependencies read
+  `(blocked)`, `(closed)`, `(needs <stage>)`, `(not found)`, `(stage unknown)` or
+  `(not done)`.
+- **New lint WARN.** `lint-memory.sh` warns when a Target is `status: open` but its
+  `depends_on` is unsatisfied; set `status: blocked`. It uses the same verdict as the Now
+  view, so a `closed` dependency never satisfies.
+- **Authoring rules** (in `docs/initiatives.md` and `initiatives/_template.md`): start
+  `next:` with `user —` when the user acts first, put only non-Target blockers in
+  `blocked_by:` and cite decisions by D-id, and set `status: blocked` on a Target with
+  unfinished `depends_on`.
+- **Existing initiatives report a stale Now fence** until you run
+  `bash scripts/initiative-render.sh <slug> --write` for each one.
+- **`/lint-memory --audit` now finds cost as well as errors, and can apply the result.** The
+  auditor adds Duplicate and Condense verdicts, requires a reason on every Keep, and gets the
+  always-loaded files as inputs. A cold second pass re-judges the Keep rows without the first
+  pass's evidence and is appended to the report as `## Second pass`. A new apply step edits
+  `memory.md` for the rows you pick, after a backup to `audits/memory-<date>.bak.md`; lines
+  carrying more than one row are only rewritten on confirmation.
+- **A skill can now be scoped to projects in `skills.toml`.** A `[[skills]]` entry takes an
+  optional `projects = ["a","b"]`; an entry without `url` is an authored skill from
+  `skills/<name>` that declares scope only. `resolve-skills.sh` records the scope in
+  `.skill-cache/skills.scope` and leaves `skills.lock` alone. `link-skills.sh` creates no
+  global link for a scoped skill and removes a stale one it owns, and
+  `sync-project-skills.sh` links it into each listed project's repo. `install.sh` and
+  `sync-system.sh` run that sync after linking, and a failure there only warns.
+  Dropping a project from `projects` removes that repo's link on the next sync, and
+  `sync-system.sh` now runs a cached `resolve-skills.sh` on every sync (`--update` still
+  re-fetches), so scope edits apply without `--update`.
+- **The session payload is slimmer.** From `working.md`'s `## Checkpoints` it now injects only the
+  latest entry's heading, its `**Resume:**` line and a pointer to the full entry in the file; older
+  entries are no longer injected, so `AI_MEMORY_CHECKPOINT_WINDOW` no longer affects injection and its
+  `docs/scripts.md` row is gone — remove any export of it from `config.local.sh`. The injected index drops the Triggers column from the Domain table
+  (and from the markdown Domain Index table); `index.md` on disk and `regenerate-index.sh` are
+  unchanged. Applies to every harness's payload.
+
+### Fixed
+
+- **Subagent models now come only from the executor role config.** The canonical `agents/*.md` definitions no longer pin a Claude `model:` in frontmatter, which meant nothing on other harnesses and which the `Agent` model guard already made redundant. The plan-feasibility step in `/new-plan` and `/start`, and the auditor step in `/lint-memory`, now resolve the model with `scripts/executor.sh --role validate --which` and name it on the `Agent` call, so the guard no longer denies their first dispatch.
+- **`/checkpoint` no longer splits one piece of work across two entries.** Before matching, the session's identifiers are expanded through plan `task_ref:` frontmatter, so an entry written at planning time with only `task <ref>` matches a later session that names only the plan.
+- **The Copilot `preToolUse` guard no longer fails open on Copilot CLI ≥ 1.0.109.** Newer Copilot sends `toolArgs` as a JSON object instead of an encoded string, so the guard extracted no command and allowed everything under an executor role. Both shapes are now read.
+- **Shipped domain files no longer carry volatile specifics.** `domain/agent-tooling.md` and `domain/codex.md` are rewritten as durable patterns and traps (stale skill-store, opencode and bare-mode details corrected, dangling links removed), and `domain/_template.md` now teaches that rule instead of dated entries.
+- **`lint-memory.sh` starts half as many processes per run.** Frontmatter reads, section and index checks, and `dirname`/`basename`/`cat` calls in the linter and the scripts it calls now use bash built-ins, with byte-identical output. `test_lint_memory.sh` builds its clean fixture once and copies it per case. On hosts where each process start is expensive (endpoint security), the test runs about twice as fast.
+- **`skill-audit` lint raises fewer false hook candidates.** Rule 10/13 scanning now skips Markdown headings, hyphen or slash compounds such as `must-not-miss` and `never/always/must`, closed managed `<!-- partial:… -->` blocks, and any file whose first lines carry `<!-- lint-skill: no-candidates -->` (now set on `references/rules.md`). On `skill-audit` itself, candidates drop from 15 to 3.
+- **`design-brainstorm` puts its hard rules first.** A `## Must not miss` block under the intro states the three gates (decisions are the user's, no `/new-plan` before the closing gate, no spec in the target repo), and the closing gate shows an example Decided / Assumed / Deferred playback.
+- **`project-scan` now blocks writes outside the memory root.** A frontmatter `PreToolUse` hook (`scripts/scan_guard.py`) refuses Write, Edit, MultiEdit and NotebookEdit outside `$MEMORY_DIR` (default `~/.claude-memory`, symlinks resolved) and the skill's own folder, enforcing its read-only rule for the target repo. Claude Code only; the hook is skipped when the skill is not installed under `~/.claude/skills`.
+- **The always-injected orchestrator doctrine is 30% smaller.** `doctrine/orchestrator.md` drops from 14.3KB to about 10KB by stating the deny rule and guard-scope caveat once, and by leaving to the files that load when they run the procedure they already carry (`agents/validator.md`, `design-brainstorm`, `/new-plan`, `/checkpoint`, `/promote-memory`, the archive commands). Every rule stays. A new test, `test_doctrine_delegation.sh`, fails if a delegated file loses the text the doctrine now relies on, and the doctrine size ceiling drops to match.
+- **`taskctl get` of a missing task ref is its own error.** Exit code 4 with `{"error": ...,
+  "code": "not_found"}` instead of the generic exit-1 error, so callers can distinguish a dead
+  ref from a transient or config failure. Scoped to `get`: a Notion 404 `object_not_found` on
+  any other verb is a config error (wrong or unshared `NOTION_DATA_SOURCE_ID`) and keeps the
+  generic exit-1 error. The local provider raises `TaskNotFound` for an unknown ref; Notion's
+  `get` maps only HTTP 404 `object_not_found` — 401/429/5xx and network failures keep the
+  generic error.
+- **Removed the four generic persona agents** (`devops-engineer`, `kubernetes-specialist`, `terraform-engineer`, `azure-infra-engineer`). They referenced a non-existent "context manager", shipped canned delivery reports with invented results, had no output format, and carried write tools with no deny-list. `link-agents.sh` now prunes symlinks whose store file was removed, so `install.sh` clears them from `~/.claude/agents` on the next sync.
+- **`auditor`, `plan-feasibility` and `validator` now report obstacles and name their required inputs.** Each report ends with an `Obstacles encountered` section (setup issues, special flags, workarounds) so the orchestrator does not rediscover them, and each description lists the inputs the dispatching prompt must give.
+- **The always-loaded orchestrator doctrine is a little shorter and names both cross-project triggers.** The cross-project section now states each rule once, merges the two decision-stream rules into one, and says it applies to a `## Related Projects` row or to owning a Target in an active initiative. The self-rating bullet keeps only "on request, never automatic"; the path detail stays in the skill partial, which the delegation test now pins.
+
+### Upgrade
+
+- **Migration `3.0.0-initiative-format.sh` converts existing initiatives.** It runs on
+  `/sync-system`. Before its first write it saves a byte-identical copy of each initiative to
+  `initiatives/.state/<slug>.pre-3.0.0.md`. Open statuses become
+  `<state> · next: <old next_actor> · blocked_by: none`, and their prose moves verbatim to a
+  `- scope:` line. A status with no ` — ` (`open`, `blocked waiting on vendor`) takes its first
+  word as the state and the rest as scope. `Progress:` / `Was:` segments go to
+  `initiatives/logs/<slug>.md`. Only `done` Targets collapse into `### Closed` rows, and their
+  full blocks go to the log. An abandoned (`closed`) Target keeps its heading with
+  `- status: closed` and never satisfies a dependency. `SUPERSEDES` lines gain `→ Dn`
+  pointers, frontmatter gains `topics: []`, and the generated fences are written. It reports
+  each prose "amends Dn" candidate and every line it could not convert, and leaves those lines
+  byte-identical. A second run changes nothing, and re-running it after fixing a reported line
+  converts that line. The hand pass that follows is in UPGRADING.md `## 3.0.0`.
+
 ## [2.0.0] - 2026-11-08
 ### Breaking
 
