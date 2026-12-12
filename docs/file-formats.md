@@ -111,7 +111,7 @@ pick wins where the passes disagree), after a backup to `audits/memory-YYYY-MM-D
 carrying several rows is rewritten only on confirmation. Reports live in `audits/`, not `investigations/`, because
 they are not tied to a task.
 
-**Optional `## Related Projects`.** The template carries a commented-out `## Related Projects` block after the other sections. Uncomment it only when this project's work spans into others; it holds the relationship table described in [Cross-project relationships](workflow.md#cross-project-relationships). Because it's HTML-commented in the template, it stays inert for the lint section check until you uncomment it.
+**Optional `## Related Projects`.** The template carries a commented-out `## Related Projects` block after the other sections. Uncomment it only when this project's work spans into others; it holds the relationship table described in [Cross-project relationships](workflow.md#cross-project-relationships). Because it's HTML-commented in the template, it stays inert for the lint section check until you uncomment it. Rows are signposts for a delegated executor, not findings: coupling, entry points on both sides, what to look for in the sibling, ordering/gates. Operational detail goes in `## Known Constraints / Gotchas` with a pointer from the row.
 
 ```markdown
 <!-- Uncomment only if this project's work spans into other projects.

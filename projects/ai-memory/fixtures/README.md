@@ -45,7 +45,7 @@ four name no project-scoped identifier):
 |---|---|
 | `Chart-bump review: render both versions…` | `domain/helm.md` |
 | `Under ArgoCD SSA, keep a live single-replica RWO…` | `domain/argocd.md` |
-| `Do not use jsonpath to test absence of keys…` | `domain/k8s.md` |
+| `Do not use jsonpath to test absence of keys…` | `domain/kubernetes.md` |
 | `Treat ArgoCD Synced/Healthy as cached-state evidence…` | `domain/argocd.md` |
 
 Four more were rehomed in later passes and are also present in this fixture:
