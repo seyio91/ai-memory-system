@@ -1,6 +1,6 @@
 ---
 name: auditor
-description: "Use to audit one project's memory.md claim by claim against its repo and read-only APIs, returning a verdict and evidence per checkable claim without modifying anything. The prompt must give project, memory_file, repo, domain_dir, identity, doctrine, orchestrator_local (optional), index, memory_root and date."
+description: "Use to audit one project's memory.md claim by claim against its repo and read-only APIs, returning a verdict and evidence per checkable claim without modifying anything. The prompt must give project, memory_file, repo, related_repos (optional), domain_dir, identity, doctrine, orchestrator_local (optional), index, memory_root and date."
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -30,6 +30,13 @@ The caller supplies:
 - `project` — the memory project name.
 - `memory_file` — absolute path to `projects/<project>/memory.md`.
 - `repo` — absolute path to the project's checkout (resolved from `repo_path`).
+- `related_repos` — optional. Checkouts of sibling projects from the audited
+  project's Related Projects table, as `name=/abs/path` lines, plus
+  `unresolved: name (reason)` lines for siblings with no checkout. Read-only
+  under the same Role rules as `repo`: no `git checkout`, `switch`, `pull` or
+  `fetch`; read other branches with `git show`. A sibling that is absent or
+  unresolved is never hunted for on disk: claims needing it are Unverified
+  with that reason, and the gap is listed under `## Obstacles encountered`.
 - `domain_dir` — absolute path to `domain/`, read only to classify Move and
   duplicate findings. Domain files are not audited.
 - `identity`, `doctrine`, `orchestrator_local`, `index` — absolute paths to
@@ -81,7 +88,8 @@ e.g. `` `grep -n … file` → `file:40: …` · reason: silent-failure ``.
   behaviour: it fails Derivable's findability test (if it passes, it is
   Derivable).
 - `cross-repo-read` — the fact concerns this repo, but proving it needed
-  another repo. A fact about another repo or a tool is Move to a domain file
+  another repo; the evidence cites a command run against a `related_repos`
+  path. A fact about another repo or a tool is Move to a domain file
   instead.
 - `user-decision` — a decision the user made, usually marked `(user, <date>)`.
 - `outside-repo` — the fact lives outside the repo (memory-only scripts,
@@ -138,7 +146,7 @@ claims: <n> · Wrong <n> · Stale <n> · Derivable <n> · Duplicate <n> · Conde
 <one bullet per Wrong / Stale / Move / Condense, keyed by row #, with the corrected fact, the target home or the Condense replacement text, each for that row's fact only; Duplicate and Derivable need no bullet beyond the evidence>
 
 ## Obstacles encountered
-<setup issues, commands that needed special flags or env, APIs you could not reach, workarounds; "none" if none>
+<setup issues, commands that needed special flags or env, APIs you could not reach, workarounds, siblings absent from or unresolved in `related_repos` that claims needed; "none" if none>
 ```
 
 Keep each evidence cell to the deciding command and one output line; put
@@ -171,5 +179,5 @@ repo: <repo> @ <git rev-parse --short HEAD> (<branch>; other refs read: <ref> @ 
 <as in the report, keyed by first-pass row #: the corrected fact, the target home or the Condense replacement text>
 
 ## Obstacles encountered
-<as in the report; "none" if none>
+<as in the report, including siblings absent from or unresolved in `related_repos`; "none" if none>
 ```
