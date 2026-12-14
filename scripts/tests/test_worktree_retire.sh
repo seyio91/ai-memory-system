@@ -98,6 +98,37 @@ assert_file "$CODE/.claude/worktrees/feat1" "check: worktree untouched"
 assert_file "$PROJ/working.feat1.md" "check: overlay untouched"
 branch_exists feat1 && _ok "check: branch untouched" || _bad "check: branch untouched"
 
+assert_contains "$out" "ignored: none" "check: no ignored files"
+
+mk_wt ign1
+printf 'secret.env\n' > "$CODE/.claude/worktrees/ign1/.gitignore"
+git -C "$CODE/.claude/worktrees/ign1" add .gitignore
+git -C "$CODE/.claude/worktrees/ign1" -c user.name=T -c user.email=t@e commit -qm "ignore"
+printf 'k=v\n' > "$CODE/.claude/worktrees/ign1/secret.env"
+set_merged 47 ign1
+out="$(run proj ign1)"; rc=$?
+assert_exit 0 "$rc" "ignored files do not block"
+assert_contains "$out" "ignored: 1 path(s)" "ignored: count shown"
+assert_contains "$out" "  secret.env" "ignored: path listed"
+assert_contains "$out" "verdict: retirable" "ignored: verdict still retirable"
+git -C "$CODE" worktree remove --force "$CODE/.claude/worktrees/ign1"
+git -C "$CODE" branch -D ign1 >/dev/null
+rm -f "$PROJ/working.ign1.md"
+
+mk_wt ign2
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do printf 'x\n' > "$CODE/.claude/worktrees/ign2/f$i.log"; done
+printf '*.log\n' > "$CODE/.claude/worktrees/ign2/.gitignore"
+git -C "$CODE/.claude/worktrees/ign2" add .gitignore
+git -C "$CODE/.claude/worktrees/ign2" -c user.name=T -c user.email=t@e commit -qm "ignore logs"
+set_merged 48 ign2
+out="$(run proj ign2)"
+assert_contains "$out" "ignored: 12 path(s)" "ignored: many paths counted"
+assert_contains "$out" "(+2 more)" "ignored: overflow summarised"
+git -C "$CODE" worktree remove --force "$CODE/.claude/worktrees/ign2"
+git -C "$CODE" branch -D ign2 >/dev/null
+rm -f "$PROJ/working.ign2.md"
+set_merged 42 feat1 2>/dev/null || true
+
 # ---- R2: --apply
 git -C "$CODE" update-ref refs/remotes/origin/feat1 "$H"
 out="$(run proj feat1 --apply)"; rc=$?

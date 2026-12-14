@@ -31,8 +31,8 @@ Step 5b — retire the plan's `/start` worktree, if it recorded one. This also r
   The script resolves the repo from the project's `repo_path` itself.
 - `verdict: blocked — <reason>` (exit 1): report the reason in Step 9 and continue. If the reason says the current directory is inside the worktree, tell the user to leave it first with `ExitWorktree` (or a new session elsewhere), then re-run Step 5b from the top (check, ask, and `--apply` only on an explicit yes). `--apply` never runs without that yes.
 - `verdict: retirable` (exit 0): ask the user a y/N question that states exactly what `--apply` will do, chosen from the check output:
-  - Worktree present: "Retire worktree `<worktree>`? This removes the worktree, deletes its local branch `<branch>` (the remote is never touched), and archives its overlay to `archive/working/`. [y/N]"
-  - Output says the worktree folder is missing: "Retire `<worktree>`? The folder is already gone, so this runs `git worktree prune`, deletes local branch `<branch>` (the remote is never touched), and archives its overlay. `git worktree prune` clears every prunable entry in that repo, not only this one, because git has no per-entry prune; it only drops admin entries whose folders are gone and never touches branches or commits. [y/N]"
+  - Worktree present: "Retire worktree `<worktree>`? This removes the worktree, deletes its local branch `<branch>` (the remote is never touched)[, and archives its overlay to `archive/working/`]. [y/N]" Include the bracketed overlay clause only when the check shows an overlay path, not `overlay: none`. When the check shows `ignored: <n> path(s)`, add that removal permanently deletes those gitignored files and list them (the check prints up to 10, then `… (+k more)`); say so even when the list is truncated.
+  - Output says the worktree folder is missing: "Retire `<worktree>`? The folder is already gone, so this runs `git worktree prune`, deletes local branch `<branch>` (the remote is never touched)[, and archives its overlay] (bracketed clause only when the check shows an overlay path). `git worktree prune` clears every prunable entry in that repo, not only this one, because git has no per-entry prune; it only drops admin entries whose folders are gone and never touches branches or commits. [y/N]"
   - Output says `worktree: gone` (overlay-only): "Archive overlay `<overlay path>` to `archive/working/`? The worktree is already gone, so no worktree or branch is removed. The branch is unknown (worktree entry pruned; check local branches by hand). [y/N]"
   - Don't proceed without a yes.
   - On yes, run the same command with `--apply` and remember its output and exit code for Step 9. A non-zero exit is a failure: never report it as success.
@@ -99,7 +99,7 @@ Step 9 — report back:
 - The worktree outcome, exactly one of:
   - removed worktree and branch, and where the overlay was archived (or that the overlay was left because the archive name already exists);
   - overlay archived only; branch unknown — check local branches by hand (worktree already gone);
-  - apply failed partway (exit <n>): <stderr, verbatim>; state left as-is;
+  - apply failed partway (exit <n>): <stderr, verbatim>; state left as-is. Use this only for a failure other than an apply-time `verdict: blocked — <reason>` (exit 1, reason on stdout); that one is reported as "blocked: <reason>" below;
   - retirable but declined by the user;
   - blocked, with the script's reason;
   - "no worktree," if the plan carried no `worktree:` field.

@@ -146,7 +146,17 @@ if [ -n "$WT" ]; then
         if [ -z "$DIRTY" ]; then CLEAN="clean"; else CLEAN="dirty"; fi
         HEAD_SHA="$(git -C "$WT" rev-parse HEAD 2>/dev/null || true)"
         echo "clean: $CLEAN"
+        IGNORED="$(git -C "$WT" status --porcelain --ignored 2>/dev/null | grep '^!! ' | sed 's/^!! //' || true)"
+        if [ -z "$IGNORED" ]; then
+            echo "ignored: none"
+        else
+            IGN_COUNT="$(printf '%s\n' "$IGNORED" | wc -l | tr -d ' ')"
+            echo "ignored: $IGN_COUNT path(s)"
+            printf '%s\n' "$IGNORED" | head -n 10 | sed 's/^/  /'
+            [ "$IGN_COUNT" -le 10 ] || echo "  … (+$((IGN_COUNT - 10)) more)"
+        fi
     fi
+    [ "$MISSING" -eq 0 ] || echo "ignored: n/a"
 
     if [ -z "$REASON" ]; then
         case "$PR_STATE" in
@@ -180,6 +190,7 @@ else
     echo "branch: unknown (worktree entry pruned; check local branches by hand)"
     echo "pr: n/a"
     echo "clean: n/a"
+    echo "ignored: n/a"
     if [ -z "$OVERLAY" ] || [ ! -f "$OVERLAY" ]; then
         REASON="worktree '$NAME' not found and no overlay to retire"
     fi
