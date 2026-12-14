@@ -203,6 +203,10 @@ fi
 if [ -n "$WT" ]; then
     if [ "$MISSING" -eq 1 ]; then
         git -C "$REPO" worktree prune
+        if git -C "$REPO" worktree list --porcelain | grep -Fxq "worktree $WT"; then
+            echo "apply failed: worktree entry $WT not pruned (locked?)" >&2
+            exit 1
+        fi
         echo "pruned worktree entry: $WT"
     else
         git -C "$REPO" worktree remove "$WT"

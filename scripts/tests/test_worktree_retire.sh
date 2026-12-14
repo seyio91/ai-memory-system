@@ -299,6 +299,19 @@ assert_contains "$out" "no PR head commit" "prunable: no-head reason"
 git -C "$CODE" worktree prune
 git -C "$CODE" branch -D prun3 >/dev/null
 
+mk_wt prun4
+set_merged_tip 64 prun4
+git -C "$CODE" worktree lock "$CODE/.claude/worktrees/prun4"
+rm -rf "$CODE/.claude/worktrees/prun4"
+out="$(run proj prun4 --apply)"; rc=$?
+assert_exit 1 "$rc" "locked prunable: apply exits 1"
+assert_contains "$out" "apply failed: worktree entry" "locked prunable: clear failure message"
+branch_exists prun4 && _ok "locked prunable: branch kept" || _bad "locked prunable: branch kept"
+assert_file "$PROJ/working.prun4.md" "locked prunable: overlay kept"
+git -C "$CODE" worktree unlock "$CODE/.claude/worktrees/prun4"
+git -C "$CODE" worktree prune
+git -C "$CODE" branch -D prun4 >/dev/null
+
 # ---- R5: live worktree key honours .agents/memory-session (sanitized marker)
 mk_wt marker1
 mkdir -p "$CODE/.claude/worktrees/marker1/.agents"

@@ -29,9 +29,13 @@ Step 5b — retire the plan's `/start` worktree, if it recorded one. This also r
   bash ~/.claude-memory/scripts/worktree-retire.sh <active> <worktree>
   ```
   The script resolves the repo from the project's `repo_path` itself.
-- `verdict: blocked — <reason>` (exit 1): report the reason in Step 9 and continue. If the reason says the current directory is inside the worktree, tell the user to leave it first with `ExitWorktree` (or a new session elsewhere), then re-run the retirement by hand: `bash ~/.claude-memory/scripts/worktree-retire.sh <active> <worktree> --apply`.
-- `verdict: retirable` (exit 0): ask the user: "Retire worktree `<worktree>`? This removes the worktree and deletes its local branch (the remote is never touched), and archives its overlay to `archive/working/`. [y/N]" When the output says the worktree folder is missing, say so in the question: `--apply` then runs `git worktree prune`, which clears every prunable entry in that repo, not only this one, because git has no per-entry prune. It only drops admin entries whose folders are gone and never touches branches or commits. Don't proceed without a yes.
-  - On yes, run the same command with `--apply` and remember its output for Step 9.
+- `verdict: blocked — <reason>` (exit 1): report the reason in Step 9 and continue. If the reason says the current directory is inside the worktree, tell the user to leave it first with `ExitWorktree` (or a new session elsewhere), then re-run Step 5b from the top (check, ask, and `--apply` only on an explicit yes). `--apply` never runs without that yes.
+- `verdict: retirable` (exit 0): ask the user a y/N question that states exactly what `--apply` will do, chosen from the check output:
+  - Worktree present: "Retire worktree `<worktree>`? This removes the worktree, deletes its local branch `<branch>` (the remote is never touched), and archives its overlay to `archive/working/`. [y/N]"
+  - Output says the worktree folder is missing: "Retire `<worktree>`? The folder is already gone, so this runs `git worktree prune`, deletes local branch `<branch>` (the remote is never touched), and archives its overlay. `git worktree prune` clears every prunable entry in that repo, not only this one, because git has no per-entry prune; it only drops admin entries whose folders are gone and never touches branches or commits. [y/N]"
+  - Output says `worktree: gone` (overlay-only): "Archive overlay `<overlay path>` to `archive/working/`? The worktree is already gone, so no worktree or branch is removed. The branch is unknown (worktree entry pruned; check local branches by hand). [y/N]"
+  - Don't proceed without a yes.
+  - On yes, run the same command with `--apply` and remember its output and exit code for Step 9. A non-zero exit is a failure: never report it as success.
   - On no, leave everything in place and report that in Step 9.
 - Exit 2 (usage error) or any unexpected failure: report it and continue.
 
@@ -94,6 +98,8 @@ Step 9 — report back:
   - "no baseline," if there was none.
 - The worktree outcome, exactly one of:
   - removed worktree and branch, and where the overlay was archived (or that the overlay was left because the archive name already exists);
+  - overlay archived only; branch unknown — check local branches by hand (worktree already gone);
+  - apply failed partway (exit <n>): <stderr, verbatim>; state left as-is;
   - retirable but declined by the user;
   - blocked, with the script's reason;
   - "no worktree," if the plan carried no `worktree:` field.
