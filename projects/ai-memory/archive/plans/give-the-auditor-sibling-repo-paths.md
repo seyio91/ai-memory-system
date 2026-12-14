@@ -1,6 +1,7 @@
 ---
 plan: give-the-auditor-sibling-repo-paths
-status: in_progress
+status: done
+completed: 2026-12-14
 created: 2026-12-14
 owner: claude (orchestrator)
 task_provider: local
