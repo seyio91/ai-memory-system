@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-14
+### Added
+
+- **`/lint-memory --audit` now gives the auditor sibling checkouts.** A1 resolves each project in the audited project's `## Related Projects` table with `resolve_repo_path` and passes them to the first and cold pass as `related_repos`. The auditor reads them read-only to check `cross-repo-read` claims; an unresolved sibling is reported under Obstacles instead of being hunted for on disk.
+- **`/plan-archive` now retires the worktree `/start` created.** `/start` records the worktree in the plan's new optional `worktree: <name>` frontmatter field. At close-out, `/plan-archive` runs the new `scripts/worktree-retire.sh`, which checks the provider's PR state (`gh` or `bkt`, so squash merges count) and a clean tree, then asks before removing the worktree, deleting the local branch and archiving its `working.<key>.md` overlay to `archive/working/`. The remote branch is never touched, and archiving the plan never waits on it. The manual route is in `docs/file-formats.md`.
+
 ## [3.0.0] - 2026-12-07
 ### Breaking
 
