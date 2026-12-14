@@ -126,6 +126,25 @@ assert_contains "$out" "ignored: 12 path(s)" "ignored: many paths counted"
 assert_contains "$out" "(+2 more)" "ignored: overflow summarised"
 git -C "$CODE" worktree remove --force "$CODE/.claude/worktrees/ign2"
 git -C "$CODE" branch -D ign2 >/dev/null
+
+mk_wt ign3
+mkdir -p "$CODE/.claude/worktrees/ign3/src"
+printf '*.o\n' > "$CODE/.claude/worktrees/ign3/.gitignore"
+printf 'x\n' > "$CODE/.claude/worktrees/ign3/src/keep.c"
+git -C "$CODE/.claude/worktrees/ign3" add .gitignore src/keep.c
+git -C "$CODE/.claude/worktrees/ign3" -c user.name=T -c user.email=t@e commit -qm "ignore objects"
+i=0
+while [ "$i" -lt 3000 ]; do
+    : > "$CODE/.claude/worktrees/ign3/src/build_artifact_output_$i.o"
+    i=$((i + 1))
+done
+set_merged 49 ign3
+out="$(run proj ign3)"; rc=$?
+assert_exit 0 "$rc" "large ignored list: no SIGPIPE exit"
+assert_contains "$out" "ignored: 3000 path(s)" "large ignored list: counted"
+assert_contains "$out" "verdict: retirable" "large ignored list: verdict printed"
+git -C "$CODE" worktree remove --force "$CODE/.claude/worktrees/ign3"
+git -C "$CODE" branch -D ign3 >/dev/null
 rm -f "$PROJ/working.ign2.md"
 set_merged 42 feat1 2>/dev/null || true
 

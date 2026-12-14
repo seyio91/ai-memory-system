@@ -152,7 +152,7 @@ if [ -n "$WT" ]; then
         else
             IGN_COUNT="$(printf '%s\n' "$IGNORED" | wc -l | tr -d ' ')"
             echo "ignored: $IGN_COUNT path(s)"
-            printf '%s\n' "$IGNORED" | head -n 10 | sed 's/^/  /'
+            printf '%s\n' "$IGNORED" | sed -n '1,10s/^/  /p'
             [ "$IGN_COUNT" -le 10 ] || echo "  … (+$((IGN_COUNT - 10)) more)"
         fi
     fi
