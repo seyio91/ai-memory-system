@@ -42,8 +42,16 @@ cat > "$BIN/bkt" <<'EOF'
 #!/usr/bin/env bash
 [ -z "${STUB_FAIL:-}" ] || exit 1
 case "$*" in
-    *"--state MERGED"*) printf '%s\n' "${STUB_MERGED:-}" ;;
-    *"--state OPEN"*) printf '%s\n' "${STUB_OPEN:-0}" ;;
+    *"--state MERGED"*)
+        set -- ${STUB_MERGED:-}
+        if [ -z "${1:-}" ]; then echo '[]'; else
+            jq -n --arg id "$1" --arg sha "${2:-}" --arg b "${STUB_BKT_BRANCH:-}" \
+                '[{id: ($id | tonumber), fromRef: ({displayId: $b} + (if $sha == "" then {} else {latestCommit: $sha} end))}]'
+        fi ;;
+    *"--state OPEN"*)
+        if [ "${STUB_OPEN:-0}" = 0 ]; then echo '[]'; else
+            jq -n --arg b "${STUB_BKT_BRANCH:-}" '[{id: 1, fromRef: {displayId: $b}}]'
+        fi ;;
 esac
 exit 0
 EOF
@@ -166,19 +174,19 @@ assert_exit 1 "$rc" "cwd in worktree subdir: exits 1"
 
 # ---- R4: provider from origin; Bitbucket through bkt
 git -C "$CODE" remote set-url origin https://bitbucket.org/acme/proj.git
-mk_wt bb1
+mk_wt bb1; export STUB_BKT_BRANCH=bb1
 set_merged 77 bb1
 out="$(run proj bb1)"; rc=$?
 assert_exit 0 "$rc" "bkt: merged PR retirable"
 assert_contains "$out" "pr: merged #77" "bkt: PR state read through bkt"
 
-mk_wt bb2
+mk_wt bb2; export STUB_BKT_BRANCH=bb2
 export STUB_MERGED="78 0000000000000000000000000000000000000000"
 out="$(run proj bb2)"; rc=$?
 assert_exit 1 "$rc" "bkt: HEAD differs from PR head blocked"
 
 # bkt reporting no head commit falls back to upstream comparison
-mk_wt bb3
+mk_wt bb3; export STUB_BKT_BRANCH=bb3
 export STUB_MERGED="79"
 out="$(run proj bb3)"; rc=$?
 assert_exit 1 "$rc" "bkt: no head + no upstream blocked"
@@ -187,7 +195,7 @@ git -C "$CODE" config branch.bb3.remote origin
 git -C "$CODE" config branch.bb3.merge refs/heads/bb3
 out="$(run proj bb3)"; rc=$?
 assert_exit 0 "$rc" "bkt: no head, pushed upstream retirable"
-mk_wt bb4
+mk_wt bb4; export STUB_BKT_BRANCH=bb4
 git -C "$CODE" update-ref refs/remotes/origin/bb4 "$(git -C "$CODE" rev-parse bb4~1)"
 git -C "$CODE" config branch.bb4.remote origin
 git -C "$CODE" config branch.bb4.merge refs/heads/bb4
@@ -195,10 +203,30 @@ export STUB_MERGED="80"
 out="$(run proj bb4)"; rc=$?
 assert_exit 1 "$rc" "bkt: no head, unpushed commit blocked"
 
-mk_wt bb5
+mk_wt bb5; export STUB_BKT_BRANCH=bb5
 export STUB_MERGED="" STUB_OPEN=2
 out="$(run proj bb5)"
 assert_contains "$out" "pr: open" "bkt: open PR detected"
+
+QB='q"b'
+git -C "$CODE" worktree add -q -b "$QB" "$CODE/.claude/worktrees/quoted" 2>/dev/null
+git -C "$CODE/.claude/worktrees/quoted" -c user.name=T -c user.email=t@e commit --allow-empty -qm "work quoted"
+printf '# Working\n' > "$PROJ/working.quoted.md"
+QSHA="$(wt_head quoted)"
+export STUB_OPEN=0 STUB_MERGED="55 $QSHA" STUB_BKT_BRANCH='other'
+out="$(run proj quoted)"; rc=$?
+assert_exit 1 "$rc" "bkt: quote in branch, stub returns a different branch: blocked"
+assert_not_contains "$out" "pr: merged" "bkt: quote in branch never reports merged for another branch"
+export STUB_BKT_BRANCH="$QB"
+out="$(run proj quoted)"; rc=$?
+assert_exit 0 "$rc" "bkt: quote in branch, stub returns that branch: retirable"
+assert_contains "$out" "pr: merged #55" "bkt: quote in branch matched literally"
+export STUB_BKT_BRANCH='q"b" or true or "'
+out="$(run proj quoted)"; rc=$?
+assert_exit 1 "$rc" "bkt: injection-shaped branch in stub does not match"
+git -C "$CODE" worktree remove --force "$CODE/.claude/worktrees/quoted"
+git -C "$CODE" branch -D "$QB" >/dev/null
+rm -f "$PROJ/working.quoted.md"
 
 git -C "$CODE" remote set-url origin https://example.com/acme/proj.git
 mk_wt other1
@@ -223,6 +251,53 @@ assert_file "$PROJ/archive/working/$TODAY-Gone-Feat.md" "gone: key kept as-is, n
 out="$(run proj never-existed)"; rc=$?
 assert_exit 1 "$rc" "gone + no overlay: blocked"
 assert_contains "$out" "verdict: blocked" "gone + no overlay: verdict"
+
+# ---- pruned entry, overlay present: branch never guessed or deleted
+mk_wt pruned1
+git -C "$CODE" worktree remove --force "$CODE/.claude/worktrees/pruned1"
+set_merged_tip() { local sha; sha="$(git -C "$CODE" rev-parse "refs/heads/$2")"; export STUB_MERGED="$1 $sha"; }
+set_merged_tip 60 pruned1
+out="$(run proj pruned1)"; rc=$?
+assert_exit 0 "$rc" "pruned entry: overlay-only retire in check mode"
+assert_contains "$out" "branch: unknown (worktree entry pruned; check local branches by hand)" "pruned entry: branch line (check)"
+out="$(run proj pruned1 --apply)"; rc=$?
+assert_exit 0 "$rc" "pruned entry: apply exits 0"
+assert_contains "$out" "branch: unknown (worktree entry pruned; check local branches by hand)" "pruned entry: branch line (apply)"
+branch_exists pruned1 && _ok "pruned entry: branch never deleted" || _bad "pruned entry: branch never deleted"
+assert_file "$PROJ/archive/working/$TODAY-pruned1.md" "pruned entry: overlay archived"
+git -C "$CODE" branch -D pruned1 >/dev/null
+
+# ---- prunable entry: folder deleted by hand, git still lists it
+mk_wt prun2
+set_merged_tip 61 prun2
+rm -rf "$CODE/.claude/worktrees/prun2"
+out="$(run proj prun2)"; rc=$?
+assert_exit 0 "$rc" "prunable: retirable exits 0"
+assert_contains "$out" "folder missing" "prunable: reported as missing folder"
+assert_contains "$out" "branch: prun2" "prunable: branch kept from porcelain"
+assert_contains "$out" "pr: merged #61" "prunable: PR check still runs"
+assert_not_contains "$out" "uncommitted" "prunable: no misleading dirty reason"
+assert_contains "$(git -C "$CODE" worktree list --porcelain)" "prun2" "prunable: check leaves entry"
+out="$(run proj prun2 --apply)"; rc=$?
+assert_exit 0 "$rc" "prunable: apply exits 0"
+assert_not_contains "$(git -C "$CODE" worktree list --porcelain)" "worktrees/prun2" "prunable: entry pruned"
+branch_exists prun2 && _bad "prunable: branch deleted" || _ok "prunable: branch deleted"
+assert_file "$PROJ/archive/working/$TODAY-prun2.md" "prunable: overlay archived under recorded name"
+
+mk_wt prun3
+export STUB_MERGED="62 0000000000000000000000000000000000000000"
+rm -rf "$CODE/.claude/worktrees/prun3"
+out="$(run proj prun3 --apply)"; rc=$?
+assert_exit 1 "$rc" "prunable: branch tip differs from PR head blocked"
+branch_exists prun3 && _ok "prunable: blocked leaves branch" || _bad "prunable: blocked leaves branch"
+assert_file "$PROJ/working.prun3.md" "prunable: blocked leaves overlay"
+
+export STUB_MERGED="63"
+out="$(run proj prun3)"; rc=$?
+assert_exit 1 "$rc" "prunable: no provider head SHA blocked"
+assert_contains "$out" "no PR head commit" "prunable: no-head reason"
+git -C "$CODE" worktree prune
+git -C "$CODE" branch -D prun3 >/dev/null
 
 # ---- R5: live worktree key honours .agents/memory-session (sanitized marker)
 mk_wt marker1

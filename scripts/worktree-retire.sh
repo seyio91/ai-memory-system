@@ -61,7 +61,9 @@ fi
 
 PROJ_DIR="$MEMORY_DIR/projects/$PROJECT"
 KEY=""
-if [ -n "$WT" ]; then
+MISSING=0
+[ -z "$WT" ] || [ -d "$WT" ] || MISSING=1
+if [ -n "$WT" ] && [ "$MISSING" -eq 0 ]; then
     KEY="$(resolve_session_key "$WT")"
 else
     KEY="$NAME"
@@ -74,6 +76,13 @@ PR_NUM=""
 PR_HEAD=""
 CLEAN="n/a"
 REASON=""
+
+bkt_filter() {
+    command -v jq >/dev/null 2>&1 || return 1
+    (cd "$REPO" && bkt pr list --state "$1" --json 2>/dev/null) \
+        | jq -r --arg b "$BRANCH" '(if type == "array" then . else (.values // .pull_requests // []) end)
+            | map(select((.fromRef.displayId // .source.branch.name // "") == $b)) | '"$2"
+}
 
 pr_lookup() {
     local url tool out
@@ -88,8 +97,7 @@ pr_lookup() {
         out="$(cd "$REPO" && gh pr list --head "$BRANCH" --state merged --json number,headRefOid \
             --jq '.[0] | select(.) | "\(.number) \(.headRefOid)"' 2>/dev/null)" || return 0
     else
-        out="$(cd "$REPO" && bkt pr list --state MERGED --json \
-            --jq '(if type == "array" then . else (.values // .pull_requests // []) end) | map(select((.fromRef.displayId // .source.branch.name // "") == "'"$BRANCH"'")) | .[0] | select(.) | "\(.id) \(.fromRef.latestCommit // .source.commit.hash // "")"' 2>/dev/null)" || return 0
+        out="$(bkt_filter MERGED '.[0] | select(.) | "\(.id) \(.fromRef.latestCommit // .source.commit.hash // "")"')" || return 0
     fi
     if [ -n "$out" ]; then
         PR_STATE="merged"
@@ -100,8 +108,7 @@ pr_lookup() {
     if [ "$tool" = gh ]; then
         out="$(cd "$REPO" && gh pr list --head "$BRANCH" --state open --json number --jq 'length' 2>/dev/null)" || return 0
     else
-        out="$(cd "$REPO" && bkt pr list --state OPEN --json \
-            --jq '(if type == "array" then . else (.values // .pull_requests // []) end) | map(select((.fromRef.displayId // .source.branch.name // "") == "'"$BRANCH"'")) | length' 2>/dev/null)" || return 0
+        out="$(bkt_filter OPEN 'length')" || return 0
     fi
     case "$out" in
         ""|*[!0-9]*) return 0 ;;
@@ -111,7 +118,11 @@ pr_lookup() {
 }
 
 if [ -n "$WT" ]; then
-    echo "worktree: $WT"
+    if [ "$MISSING" -eq 1 ]; then
+        echo "worktree: $WT (folder missing, entry prunable)"
+    else
+        echo "worktree: $WT"
+    fi
     if [ -z "$BRANCH" ]; then
         echo "branch: (detached)"
         REASON="worktree has a detached HEAD, no branch to retire"
@@ -125,10 +136,17 @@ if [ -n "$WT" ]; then
         echo "pr: $PR_STATE"
     fi
 
-    DIRTY="$(git -C "$WT" status --porcelain 2>/dev/null || echo "?")"
-    if [ -z "$DIRTY" ]; then CLEAN="clean"; else CLEAN="dirty"; fi
-    HEAD_SHA="$(git -C "$WT" rev-parse HEAD 2>/dev/null || true)"
-    echo "clean: $CLEAN"
+    if [ "$MISSING" -eq 1 ]; then
+        CLEAN="n/a"
+        HEAD_SHA=""
+        [ -z "$BRANCH" ] || HEAD_SHA="$(git -C "$REPO" rev-parse "refs/heads/$BRANCH" 2>/dev/null || true)"
+        echo "clean: n/a (folder missing)"
+    else
+        DIRTY="$(git -C "$WT" status --porcelain 2>/dev/null || echo "?")"
+        if [ -z "$DIRTY" ]; then CLEAN="clean"; else CLEAN="dirty"; fi
+        HEAD_SHA="$(git -C "$WT" rev-parse HEAD 2>/dev/null || true)"
+        echo "clean: $CLEAN"
+    fi
 
     if [ -z "$REASON" ]; then
         case "$PR_STATE" in
@@ -138,18 +156,20 @@ if [ -n "$WT" ]; then
             *) REASON="PR state unknown for branch $BRANCH" ;;
         esac
     fi
-    if [ -z "$REASON" ] && [ "$CLEAN" != clean ]; then
+    if [ -z "$REASON" ] && [ "$MISSING" -eq 0 ] && [ "$CLEAN" != clean ]; then
         REASON="worktree has uncommitted changes"
     fi
     if [ -z "$REASON" ]; then
         if [ -n "$PR_HEAD" ]; then
             [ "$HEAD_SHA" = "$PR_HEAD" ] || REASON="local HEAD $HEAD_SHA differs from merged PR head $PR_HEAD (unpushed work)"
+        elif [ "$MISSING" -eq 1 ]; then
+            REASON="worktree folder is missing and the provider gave no PR head commit to compare the branch tip against"
         else
             UNPUSHED="$(git -C "$WT" rev-list --count '@{u}..HEAD' 2>/dev/null || echo "?")"
             [ "$UNPUSHED" = 0 ] || REASON="merged PR head commit unavailable and local HEAD cannot be shown pushed (unpushed: $UNPUSHED)"
         fi
     fi
-    if [ -z "$REASON" ]; then
+    if [ -z "$REASON" ] && [ "$MISSING" -eq 0 ]; then
         WT_REAL="$(cd "$WT" && pwd -P)"
         case "$(pwd -P)/" in
             "$WT_REAL"/*) REASON="current directory is inside the worktree; leave it first with ExitWorktree" ;;
@@ -157,7 +177,7 @@ if [ -n "$WT" ]; then
     fi
 else
     echo "worktree: gone"
-    echo "branch: n/a"
+    echo "branch: unknown (worktree entry pruned; check local branches by hand)"
     echo "pr: n/a"
     echo "clean: n/a"
     if [ -z "$OVERLAY" ] || [ ! -f "$OVERLAY" ]; then
@@ -181,8 +201,13 @@ if [ "$APPLY" -eq 0 ]; then
 fi
 
 if [ -n "$WT" ]; then
-    git -C "$REPO" worktree remove "$WT"
-    echo "removed worktree: $WT"
+    if [ "$MISSING" -eq 1 ]; then
+        git -C "$REPO" worktree prune
+        echo "pruned worktree entry: $WT"
+    else
+        git -C "$REPO" worktree remove "$WT"
+        echo "removed worktree: $WT"
+    fi
     git -C "$REPO" branch -D "$BRANCH" >/dev/null
     echo "deleted local branch: $BRANCH"
 fi
