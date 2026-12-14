@@ -14,5 +14,8 @@
 - [x] P1 — worktree-retire.sh and its tests — b2a6592+b1bcda5, fix-round PR-READY (2 rounds)
 - [x] P2 — wire into /start, /plan-archive and docs (needs: P1) — 17d7937+6cce408, Opus final PR-READY (round 5), +ff4f45b SIGPIPE fix — PR #173 merged (9756412), CI green; worktree retired
 
+### Give the auditor sibling-repo paths for cross-repo-read claims → [plan](plans/give-the-auditor-sibling-repo-paths.md)
+- [ ] P1 — Pass related_repos through the audit
+
 ## Done
 _(checked items stay above until the file is rolled)_
