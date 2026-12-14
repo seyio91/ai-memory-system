@@ -7,7 +7,7 @@ Step 1 — resolve the active project from the injected memory context: the `<me
 
 Step 2 — verify the plan exists at `~/.claude-memory/projects/<active>/plans/$ARGUMENTS.md`. If not, abort with the path and a hint to check `ls plans/`.
 
-Step 3 — sanity check the plan's status. Read the file's frontmatter — note its `task_ref` value too (empty if absent); it is needed for Step 6. If `status:` is not `done`, `complete`, or `closed`, ask the user explicitly: "Plan status is `<current>`, not `done`. Archive anyway?" Don't proceed without a yes.
+Step 3 — sanity check the plan's status. Read the file's frontmatter — note its `task_ref` value too (empty if absent); it is needed for Step 6. Also note its `worktree:` value (empty if absent); it is needed for Step 5b. If `status:` is not `done`, `complete`, or `closed`, ask the user explicitly: "Plan status is `<current>`, not `done`. Archive anyway?" Don't proceed without a yes.
 
 Step 4 — sanity check the todo. Grep `~/.claude-memory/projects/<active>/todo.md` for references to the plan (`plans/$ARGUMENTS.md`). If any unchecked checkboxes are in the same section, surface them to the user and ask: "Plan has N open todos referencing it. Archive anyway?" Don't proceed without a yes.
 
@@ -21,6 +21,19 @@ Step 5 — move the plan's baseline, if any. A plan with a verification contract
      ~/.claude-memory/projects/<active>/archive/plans/$ARGUMENTS.baseline
   ```
   Remember source and destination to report in Step 9.
+
+Step 5b — retire the plan's `/start` worktree, if it recorded one. This also runs before Step 6 on purpose: Step 6's no-investigation branch jumps ahead and would skip it. It never blocks the plan's own archival — whatever happens here, continue to Step 6.
+- If the `worktree:` value from Step 3 is empty, do nothing and report "no worktree" in Step 9.
+- Otherwise run the script in check mode (read-only) and show its output to the user:
+  ```
+  bash ~/.claude-memory/scripts/worktree-retire.sh <active> <worktree>
+  ```
+  The script resolves the repo from the project's `repo_path` itself.
+- `verdict: blocked — <reason>` (exit 1): report the reason in Step 9 and continue. If the reason says the current directory is inside the worktree, tell the user to leave it first with `ExitWorktree` (or a new session elsewhere), then re-run the retirement by hand: `bash ~/.claude-memory/scripts/worktree-retire.sh <active> <worktree> --apply`.
+- `verdict: retirable` (exit 0): ask the user: "Retire worktree `<worktree>`? This removes the worktree and deletes its local branch (the remote is never touched), and archives its overlay to `archive/working/`. [y/N]" When the output says the worktree folder is missing, say so in the question: `--apply` then runs `git worktree prune`, which clears every prunable entry in that repo, not only this one, because git has no per-entry prune. It only drops admin entries whose folders are gone and never touches branches or commits. Don't proceed without a yes.
+  - On yes, run the same command with `--apply` and remember its output for Step 9.
+  - On no, leave everything in place and report that in Step 9.
+- Exit 2 (usage error) or any unexpected failure: report it and continue.
 
 Step 6 — resolve the linked investigation, if any. There is no index to consult — check candidates directly:
 - If `~/.claude-memory/projects/<active>/investigations/` doesn't exist, or is empty, there is nothing to
@@ -79,4 +92,9 @@ Step 9 — report back:
   - which baseline was found and why it was left in place, if a destination collision blocked the move
     (name the existing `archive/plans/$ARGUMENTS.baseline`);
   - "no baseline," if there was none.
+- The worktree outcome, exactly one of:
+  - removed worktree and branch, and where the overlay was archived (or that the overlay was left because the archive name already exists);
+  - retirable but declined by the user;
+  - blocked, with the script's reason;
+  - "no worktree," if the plan carried no `worktree:` field.
 - A reminder that the archive is not read on future sessions unless the user explicitly asks.

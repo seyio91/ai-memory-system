@@ -91,6 +91,8 @@ owner: claude (orchestrator)
 # task_provider / task_ref: written by the Task linking step (Step 5 in /new-plan, Step 4 in /start).
 # Never leave task_ref absent — a linked plan carries the full ref, a deliberately
 # plan-only one carries `task_ref: none`. An absent field is what lint rule 12 flags.
+# worktree: <name> is optional and written only by /start Step 4.5, before EnterWorktree;
+# /plan-archive reads it to retire the worktree. Never add it from /new-plan.
 ---
 
 # Plan — <human-readable title>

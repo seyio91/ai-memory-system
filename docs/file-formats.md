@@ -136,8 +136,13 @@ owner: <who>
 completed: YYYY-MM-DD         # written by /plan-done, alongside status: done
 task_provider: notion         # optional — written by /start when a task backs the plan
 task_ref: <full task id>      # optional — full id, never an 8-char prefix
+worktree: <name>              # optional — written by /start when it enters a feature worktree
 ---
 ```
+
+**`worktree:` is optional.** `/start` Step 4.5 writes it, before calling `EnterWorktree`, when it
+enters a feature-isolation worktree; its absence means the plan has no worktree. `/plan-archive`
+reads it to retire the worktree (see Per-worktree overlays). Nothing else reads or validates it.
 
 **`status:` takes exactly one of `draft`, `in_progress`, `done`.** That is what the tooling
 produces: `/new-plan` scaffolds `draft`, `/plan-done` writes `done`, and `in_progress` is the
@@ -275,3 +280,9 @@ The key is chosen with precedence **explicit marker > worktree > none**:
 - Otherwise a linked worktree auto-keys on its own name; the main checkout gets the base file.
 
 The resolver (`resolve_working_file` in `scripts/content-core.sh`) is shared by every harness's read and write path, so the injected `<memory:active>` breadcrumb, the full payload, and `/checkpoint` all agree on the same file. Overlays are gitignored (`working*.md`) like the base scratchpad.
+
+**Retirement.** A worktree and its overlay outlive the plan unless something retires them. When a plan carries `worktree: <name>`, `/plan-archive` runs `scripts/worktree-retire.sh <project> <name>` in check mode. It reports the worktree, branch, PR state (read from `gh` or `bkt`, so a squash-merged PR counts as merged), clean state and overlay, and ends in `verdict: retirable` or `verdict: blocked — <reason>`. On the user's yes, `--apply` removes the worktree, runs `git branch -D <branch>` and moves the overlay to `archive/working/<YYYY-MM-DD>-<key>.md`. It never touches the remote and never overwrites an existing archive file. It blocks when the PR is not merged or its state is unknown, the tree is dirty, local work is not in the merged PR, or the session's cwd is inside the worktree. When the worktree folder was deleted by hand, `--apply` runs `git worktree prune` instead of `git worktree remove`. That clears every prunable entry in the repo, not only this one, because git has no per-entry prune; it only drops admin entries whose folders are gone and never touches branches or commits.
+
+The overlay key is the worktree name as-is while the worktree is gone, and what the resolver returns while it exists, so a `.agents/memory-session` marker overrides the name.
+
+**Manual route (Two-Path).** Do the same by hand from the code repo: `git worktree remove <path>` (or `git worktree prune` if the folder is already gone), then `git branch -D <branch>` only after confirming the PR is merged, then `mv projects/<project>/working.<key>.md projects/<project>/archive/working/<YYYY-MM-DD>-<key>.md`.

@@ -41,6 +41,7 @@ Applies **only when Step 2 classified the task as a Tier-3 feature** (brainstorm
 - **Guards — check before entering, and skip (do not error) if any holds:**
   - Already in a worktree session this session → skip and say so ("already in a worktree — not nesting; the current one isolates this work").
   - Not in a git repository and no `WorktreeCreate` hook configured → skip and note the flow needs one.
+- **Record the worktree first:** once the decision is yes and the guards pass, add `worktree: <slug>` (the same truncated name you will pass to `EnterWorktree`) to the plan's frontmatter, next to `task_ref`. Do this **before** `EnterWorktree`: once the session is inside a worktree, Claude's Edit tool refuses main-checkout paths, so the plan in the memory tree can no longer be edited. `/plan-archive` reads this field to retire the worktree. If `EnterWorktree` then fails, remove the `worktree:` line again; a skipped entry (flag, answer, or guard) never writes it.
 - **Enter:** call the `EnterWorktree` tool with `name=<slug>` (the plan slug from Step 3, truncated to 64 chars — it is already kebab-case, inside the allowed charset). This switches the session's working directory into `.claude/worktrees/<slug>` on a fresh branch.
 - **Why last:** Steps 0-4 wrote the plan/todo into the memory tree (`~/.claude-memory`, an absolute path unaffected by the code-repo cwd) and did the backend bookkeeping from the main checkout. Entering now means only the *execution* runs in the worktree. The per-session scratchpad then auto-resolves to `working.<slug>.md` (the overlay resolver keys off the worktree — no extra wiring; see `docs/file-formats.md` → Per-worktree overlays). `worktree.baseRef` defaults to `fresh` (branches from `origin/<default>`), so the worktree does **not** carry uncommitted local work — mention this when you report.
 
@@ -97,6 +98,8 @@ owner: claude (orchestrator)
 # task_provider / task_ref: written by the Task linking step (Step 5 in /new-plan, Step 4 in /start).
 # Never leave task_ref absent — a linked plan carries the full ref, a deliberately
 # plan-only one carries `task_ref: none`. An absent field is what lint rule 12 flags.
+# worktree: <name> is optional and written only by /start Step 4.5, before EnterWorktree;
+# /plan-archive reads it to retire the worktree. Never add it from /new-plan.
 ---
 
 # Plan — <human-readable title>
