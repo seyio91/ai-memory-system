@@ -1,0 +1,371 @@
+  ok   clean tree exits 0
+  ok   clean tree reports clean
+  ok   missing frontmatter exits 1
+  ok   missing frontmatter -> ERROR
+  ok   names the missing field
+  ok   missing section exits 1
+  ok   names the missing section
+  ok   project absent from index warns (orphan-by-name)
+  ok   orphan warning names the project
+  ok   present category keeps lint clean (exit 0)
+  ok   valid repo_path + matching back-pin -> 0
+  ok   legacy marker flagged for migration
+  ok   missing repo_path dir exits 1
+  ok   names the repo_path drift
+  ok   wrong back-pin exits 1
+  ok   reports the wrong back-pin value
+  ok   in_progress plan status keeps lint clean
+  ok   hyphenated plan status exits 1
+  ok   warning recommends the underscore form
+  ok   plan status 'draft' keeps lint clean
+  ok   plan status 'in_progress' keeps lint clean
+  ok   plan status 'done' keeps lint clean
+  ok   off-vocabulary plan status exits 1
+  ok   warning names the offending value
+  ok   plan with no status exits 1
+  ok   warning names the missing status
+  ok   lint flags a stale worktree overlay
+  ok   checkpoint under Open threads warns
+  ok   only the misplaced entry warns
+  ok   dated learnings, fenced headings and in-section entries do not warn
+  ok   a 4-space-indented backtick line opens no fence
+  ok   placeholder-only working.md is not flagged stale
+  ok   working.md with real content is still flagged stale
+  ok   domain scaffold is not reported as an orphan
+  ok   investigation with task_ref keeps lint clean
+  ok   investigation with task_ref none exits 1
+  ok   task_ref none is not an investigation lifecycle anchor
+  ok   investigation without task_ref exits 1
+  ok   warning names the orphan investigation
+  ok   archived orphan investigation is not scanned
+  ok   stale investigation (task_ref matches archived plan) exits 1
+  ok   warning names the stale investigation
+  ok   warning points at the archived plan
+  ok   investigation whose plan is still live keeps lint clean (not stale)
+  ok   live plan without task_ref exits 1
+  ok   unlinked live plan is flagged
+  ok   rule 12 accepts task_ref none on plans
+  ok   plan-only marker is silent
+  ok   real task_ref suppresses live-plan linkage warning
+  ok   real task_ref is silent
+  ok   archived plan without task_ref is exempt
+  ok   archived plan is never scanned
+  ok   rule 9 rejects task_ref none on investigations
+  ok   none has no investigation lifecycle anchor
+  ok   none never matches an archived plan
+  ok   clean initiative keeps lint clean
+  ok   clean initiative produces no findings
+  ok   initiative missing frontmatter exits 1
+  ok   initiative missing created -> ERROR
+  ok   initiative kind mismatch warns
+  ok   initiative slug mismatch warns
+  ok   invalid initiative status warns
+  ok   duplicate Target id exits 1
+  ok   duplicate Target id is an ERROR
+  ok   unresolved depends_on warns
+  ok   software_adw without stages warns
+  ok   stages on interactive Target warns
+  ok   initiative scaffold and archive are not scanned
+  ok   initiative scaffold is skipped
+  ok   initiative archive is skipped
+  ok   freshly scaffolded initiative keeps lint clean
+  ok   scaffolded initiative produces no findings
+  ok   terminal Target status alone passes
+  ok   terminal Target status alone produces no findings
+  ok   status 'awaiting review' exits 1
+  ok   status 'awaiting review' is an ERROR naming the Target
+  ok   status 'awaiting review' names the grammar
+  ok   status '**DONE — historical result**' exits 1
+  ok   status '**DONE — historical result**' is an ERROR naming the Target
+  ok   status '**DONE — historical result**' names the grammar
+  ok   status 'waiting · next: exec — go · blocked_by: none' exits 1
+  ok   status 'waiting · next: exec — go · blocked_by: none' is an ERROR naming the Target
+  ok   status 'waiting · next: exec — go · blocked_by: none' names the grammar
+  ok   status 'open · next: exec — go' exits 1
+  ok   status 'open · next: exec — go' is an ERROR naming the Target
+  ok   status 'open · next: exec — go' names the grammar
+  ok   out-of-vocabulary state 'complete' exits 1
+  ok   out-of-vocabulary state 'complete' is an ERROR naming the Target
+  ok   out-of-vocabulary state 'complete' names the grammar
+  ok   out-of-vocabulary state ERROR quotes the status
+  ok   out-of-vocabulary state is not called old format
+  ok   old '<state> — prose' status exits 1
+  ok   old-shape status is an ERROR
+  ok   old-shape status is named as old format
+  ok   old status 'done 2026-11-16 — shipped it' exits 1
+  ok   old status 'done 2026-11-16 — shipped it' is named as old format
+  ok   old status 'open (staging) — waiting on review' exits 1
+  ok   old status 'open (staging) — waiting on review' is named as old format
+  ok   next_actor: line exits 1
+  ok   next_actor: is an ERROR
+  ok   next_actor: is named
+  ok   software_adw Target with no status line passes
+  ok   software_adw Target with no status does not warn
+  ok   interactive Target with no status exits 1
+  ok   interactive Target with no status is an ERROR
+  ok   historical Target status passes
+  ok   historical Target status produces no findings
+  ok   open Target without a task exits 1
+  ok   warning names the undecomposed Target
+  ok   open Target with a task keeps lint clean
+  ok   task-bearing open Target does not warn
+  ok   terminal Target without a task keeps lint clean
+  ok   terminal Target does not warn
+  ok   Target with no status line and no task keeps lint clean
+  ok   statusless Target does not warn
+  ok   one task on two Targets exits 1
+  ok   warning names the shared task
+  ok   warning names the first Target
+  ok   warning names the second Target
+  ok   one task_ref on two live plans exits 1
+  ok   warning names the shared task_ref
+  ok   warning names the first plan
+  ok   warning names the second plan
+  ok   task_ref none on two live plans does not warn
+  ok   task_ref none is exempt from plan uniqueness
+  ok   rich new-format fixture exits 0
+  ok   rich new-format fixture produces no initiative findings
+  ok   non-Target heading exits 1
+  ok   non-Target heading is an ERROR
+  ok   heading with spaces is an ERROR
+  ok   heading without <project>/ is an ERROR
+  ok   heading + Closed row with one id is a duplicate ERROR
+  ok   depends_on to an @env id and a Closed row resolves
+  ok   depends_on to an absent id is reported
+  ok   depends_on to an absent @env id is reported (stage suffix dropped)
+  ok   overlong status warns
+  ok   overlong status names the limit
+  ok   a short status does not warn
+  ok   next without an action warns
+  ok   a terminal status needs no next action
+  ok   stale fence warns
+  ok   stale fence names the fence
+  ok   stale fence names the fix
+  ok   a fence with a marker removed warns
+  ok   an up-to-date fence does not warn
+  ok   @env outside envs: warns
+  ok   @env with no envs: list warns
+  ok   off-enum topic warns
+  ok   topic differing from the enum only by arrow vs dash is off-enum
+  ok   an exact non-ASCII topic matches the enum
+  ok   live decision without topic: warns when topics: is declared
+  ok   no topics: enum declared, no topic: required
+  ok   a rejected decision needs no topic:
+  ok   missing forward pointer warns
+  ok   forward-pointer finding carries the decision-stream prefix
+  ok   dangling forward pointer warns
+  ok   AMENDS naming an absent id warns
+  ok   SUPERSEDES naming an absent id warns
+  ok   unparseable AMENDS line warns
+  ok   every decision-metadata finding contains 'decision-stream '
+  ok   an initiatives/logs file without frontmatter does not fail lint
+  ok   initiatives/logs files are never scanned
+  ok   initiatives/.state files are never scanned
+  ok   oversized memory.md exits 1
+  ok   oversized memory.md is a WARN
+  ok   oversized memory.md names the budget rule
+  ok   lint strips the checker's own WARN label (no doubled 'WARN budget')
+  ok   a 450-byte line exits 1
+  ok   long line is a WARN
+  ok   long line names the long-line rule
+  ok   lint strips the checker's own WARN label (no doubled 'WARN long-line')
+  ok   over-cap session payload exits 1
+  ok   over-cap payload is an ERROR
+  ok   over-cap payload names the payload rule
+  ok   lint strips the checker's own ERROR label (no doubled 'ERROR payload')
+  ok   poisoned MEMORY_DIR: a 450-byte line still exits 1
+  ok   poisoned MEMORY_DIR: long-line finding is still classified as WARN
+  ok   poisoned MEMORY_DIR: long-line finding is NOT misclassified as ERROR
+  ok   oversized _template/memory.md is never scanned
+  ok   cross-file duplicate line exits 1
+  ok   cross-file duplicate is a WARN
+  ok   duplicate WARN names the project file:line
+  ok   duplicate WARN names the domain file:line
+  ok   short, heading, comment, table, frontmatter and same-file repeats never fire the duplicate rule
+  ok   unresolved marker exits 1
+  ok   TODO WARN names file:line
+  ok   NEEDS REVIEW WARN names file:line
+  ok   todo.md, TODOs, backticked and fenced markers and frontmatter never fire the marker rule
+  ok   domain/_template.md never appears in rule 17/18 findings
+  ok   projects/_template/memory.md never appears in rule 17/18 findings
+  ok   a duplicate shared only with _template does not fire
+  ok   the non-template file is still scanned
+  ok   fenced duplicate lines and # comments are ignored
+  ok   a longer fence stays open across an inner shorter fence and closes properly
+  ok   marker inside the nested fence does not fire
+  ok   markers inside mid-line and inline HTML comments never fire
+  ok   an unclosed comment does not leak into the next file
+  ok   unreadable file makes rules 17/18 ERROR
+  ok   TODO.md, TODO/, TODO-list and TODOLIST do not fire
+  ok   TODO: at line start fires
+  ok   TODO followed by space at line start fires
+  ok   (TODO) fires
+  ok   TODO. at sentence end fires
+  ok   ordered-list and blockquote markers normalise away
+  ok   a CRLF line matches its LF twin
+  ok   CRLF body line is scanned
+  ok   CRLF frontmatter is still recognised and skipped
+  ok   long duplicate is clipped at a word boundary with an ellipsis
+  ok   clip does not run past the 80-byte boundary
+  ok   marker after a backticked <!-- still fires
+  ok   duplicate after a backticked <!-- still fires
+  ok   marker after the real close fires
+  ok   a ~~~ line does not close a backtick fence
+  ok   NEEDS REVIEW followed by punctuation fires
+  ok   NEEDS REVIEWER does not fire
+  ok   marker after an inline-triple-backtick line fires
+  ok   duplicate after an inline-triple-backtick line fires
+  ok   double-backtick spans do not fire
+  ok   TODO.md and TODO.x do not fire
+  ok   (TODO.) fires
+  ok   TODO. before a quote fires
+  ok   TODO., fires
+  ok   TODO. at end of line fires
+  ok   duplicate WARN leads with the first file:line
+  ok   duplicate WARN lists the other locations
+  ok   template scaffold is lint-clean
+  ok   clean template-shaped stream exits 0
+  ok   clean template-shaped stream has no findings
+  ok   legacy entry lacking date/evidence is exempt
+  ok   legacy bracketed date / missing unconfirmed is exempt
+  ok   lettered id is never legacy, even at the mark
+  ok   entry above legacy_through is checked
+  ok   without legacy_through nothing is legacy
+  ok   off-set status warns (legacy too)
+  ok   mixed status warns
+  ok   missing date warns
+  ok   bracketed date counts as missing
+  ok   parenthesised date counts as missing
+  ok   bare date passes
+  ok   confirmed without evidence: warns
+  ok   confirmed with evidence: passes
+  ok   proposed without unconfirmed: warns
+  ok   proposed with unconfirmed: passes
+  ok   D1 old shape reported as unmigrated (even under legacy_through)
+  ok   D2 old shape reported as unmigrated (even under legacy_through)
+  ok   D3 old shape reported as unmigrated (even under legacy_through)
+  ok   D4 old shape reported as unmigrated (even under legacy_through)
+  ok   D5 old shape reported as unmigrated (even under legacy_through)
+  ok   D6 old shape reported as unmigrated (even under legacy_through)
+  ok   unmigrated heads are not reported as malformed status
+  ok   unmigrated heads are not reported as malformed date
+  ok   entries outside ## Decision stream are not checked
+  ok   non-initiative kind is not stream-checked
+  ok   malformed head warns: - D1  proposed
+  ok   malformed head warns: - D2	proposed
+  ok   malformed head warns: - D3 proposed 2026-10-01 no dash
+  ok   malformed head warns: - D4 confirmed 2026-10-18 2026-10-01
+  ok   malformed head warns: - D5 proposed 2026-13-45
+  ok   malformed head warns: - Dx proposed
+  ok   malformed head warns: - D6
+  ok   malformed head warns: - D7-confirmed:
+  ok   valid head is not malformed
+  ok   legacy head may omit the date
+  ok   D7-confirmed: is malformed, not unmigrated
+  ok   CRLF file with mixed-case heading and a valid entry is clean
+  ok   mixed-case heading is still scanned
+  ok   evidence after a blank line does not count
+  ok   evidence inside a fence does not count
+  ok   evidence directly under the head counts
+  ok   entries inside a fence are skipped
+  ok   a ## inside a fence does not end the stream
+  ok   bad - D lines in a section after the stream are not checked
+  ok   a column-0 line ends the continuation
+  ok   unclosed fence in the stream warns
+  ok   unclosed indented fence in a continuation warns
+  ok   unclosed fence before the stream heading warns
+  ok   a line with closed inline backticks is not a fence
+  ok   entries after an inline-backtick line are still checked
+  ok   quoted legacy_through warns naming the field
+  ok   bad legacy_through fails closed
+  ok   bare-number legacy_through warns
+  ok   duplicate non-superseded ids warn
+  ok   one WARN per duplicated id, none for the allowed cases
+  ok   confirmed + superseded copy is clean
+  ok   two superseded + one confirmed is clean
+  ok   D9 and D9a are distinct ids
+  ok   duplicate inside a fence is skipped
+  ok   impossible date is a malformed head: D1 proposed 2026-02-31
+  ok   impossible date is a malformed head: D2 proposed 2026-02-29
+  ok   impossible date is a malformed head: D4 proposed 2026-04-31
+  ok   impossible date is a malformed head: D5 proposed 2026-13-01
+  ok   impossible date is a malformed head: D6 proposed 2026-00-10
+  ok   impossible date is a malformed head: D7 proposed 1900-02-29
+  ok   impossible date is a malformed head: D10 proposed 2026-06-00
+  ok   only the impossible dates are malformed
+  ok   2028-02-29 is a valid date
+  ok   2000-02-29 is a valid date
+  ok   2026-12-31 is a valid date
+  ok   entry after a tilde fence is checked (## inside the fence did not end the stream)
+  ok   entry after a four-backtick fence is checked
+  ok   entry after a tilde fence not closed by backticks or a shorter run is checked
+  ok   a closer with an info string does not close; a bare one does
+  ok   equal-length fences of the other kind do not close
+  ok   fenced D1 is not parsed
+  ok   fenced D3 is not parsed
+  ok   fenced D4 is not parsed
+  ok   fenced D6 is not parsed
+  ok   fenced D7 is not parsed
+  ok   fenced D9 is not parsed
+  ok   fenced D10 is not parsed
+  ok   fenced D12 is not parsed
+  ok   fenced D13 is not parsed
+  ok   all fences closed
+  ok   absent legacy_through is silent
+  ok   empty legacy_through warns naming the field
+  ok   exactly one legacy_through WARN
+  ok   backslash-n in a filename is reported literally
+  ok   rule 20 dirty sandbox exits 1
+  ok   rule 20: plan a warns exactly ac
+  ok   rule 20: plan b warns exactly b
+  ok   rule 20: plan c warns exactly c
+  ok   rule 20: plan d warns exactly d
+  ok   rule 20: plan e warns exactly e
+  ok   rule 20: plan f warns exactly f
+  ok   rule 20: plan g warns exactly g
+  ok   rule 20: plan g2 warns exactly g
+  ok   rule 20: plan g3 warns exactly g
+  ok   rule 20: plan h warns exactly h
+  ok   rule 20: plan i warns exactly i
+  ok   rule 20: plan j warns exactly j
+  ok   rule 20: plan jbad warns exactly j
+  ok   rule 20: plan draftf warns exactly f
+  ok   rule 20: plan enov warns exactly de
+  ok   rule 20: plan etwo warns exactly e
+  ok   rule 20: plan efile warns exactly e
+  ok   rule 20: plan edep warns exactly e
+  ok   rule 20: plan ehead warns exactly e
+  ok   rule 20: plan eout warns exactly e
+  ok   rule 20: plan bmal warns exactly b
+  ok   rule 20: plan eft2 warns exactly e
+  ok   rule 20: plan ephase warns exactly e
+  ok   rule 20: plan dchk warns exactly d
+  ok   rule 20: three near-miss phase headings each named
+  ok   rule 20: two phase fields outside any phase named
+  ok   rule 20: duplicate Files touched named
+  ok   rule 20: non-digit phase heading named
+  ok   rule 20: a Verify under ### Checkpoint does not cite R2
+  ok   rule 20: three malformed criterion lines named
+  ok   rule 20: plan clean is silent
+  ok   rule 20: plan pre is silent
+  ok   rule 20: plan finished is silent
+  ok   rule 20: plan baseok is silent
+  ok   rule 20: plan fenced is silent
+  ok   rule 20: plan fencelf is silent
+  ok   rule 20: plan fencecrlf is silent
+  ok   rule 20: plan legacy is silent
+  ok   every plan-contract finding line starts with the prefix
+  ok   only-not-found: the unresolved depends_on WARN is present
+  ok   only-not-found: no set-status-blocked WARN
+  ok   mixed not-found and open edge is flagged
+  ok   open Target with an unfinished dependency is flagged
+  ok   open Target depending on a closed Target is flagged
+  ok   only the two unsatisfied open Targets are flagged
+  ok   good/ok-done is not flagged
+  ok   good/ok-closed-row is not flagged
+  ok   good/ok-adw-complete is not flagged
+  ok   good/ok-stage-met is not flagged
+  ok   good/already-blocked is not flagged
+  ok   good/unfinished is not flagged
+  ok   lint-memory.sh parses under /bin/bash (macOS 3.2)
+exit=0

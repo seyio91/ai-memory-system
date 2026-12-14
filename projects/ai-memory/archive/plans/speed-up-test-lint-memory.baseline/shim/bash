@@ -1,0 +1,54 @@
+#!/bin/bash
+# bash wrapper. Env: SHIM_LOG_DIR, SHIM_SIDE_BY_SIDE=1, SHIM_BASE_DIR (git archive of base: scripts/ harnesses/),
+# SHIM_NEW_LINT (override the "new" linter path; base-vs-base self-check), SHIM_MISMATCH_LOG.
+. "${BASH_SOURCE[0]%/*}/_common.sh"
+SHIM_MISMATCH_LOG="${SHIM_MISMATCH_LOG:-$SHIM_LOG_DIR/mismatch.log}"
+args=("$@"); n=$#; i=0; si=-1
+while [ $i -lt $n ]; do
+    a="${args[$i]}"
+    case "$a" in
+        -c) break;;
+        -o|-O|+o|+O) i=$((i+1));;
+        -*|+*) ;;
+        *) si=$i; break;;
+    esac
+    i=$((i+1))
+done
+if [ $si -lt 0 ]; then shim_log bash "$@"; exec "$REAL_bash" "$@"; fi
+script="${args[$si]}"
+case "${script##*/}" in
+lint-memory.sh)
+    if [ "${SHIM_SIDE_BY_SIDE:-}" != 1 ]; then
+        shim_log bash "$@"
+        ( unset SHIM_NESTED; export SHIM_SIDE="${SHIM_SIDE_FORCE:-new}"; exec "$REAL_bash" "$@" ); exit $?
+    fi
+    shim_log bash "$@"
+    : "${SHIM_BASE_DIR:?SHIM_BASE_DIR required}"
+    newlint="${SHIM_NEW_LINT:-$script}"
+    base_scripts="$SHIM_BASE_DIR/scripts"; base_lint="$base_scripts/lint-memory.sh"
+    new_scripts="${newlint%/*}"
+    t="${TMPDIR:-/tmp}/shim.$$"
+    bargs=("${args[@]}"); bargs[$si]="$base_lint"
+    nargs=("${args[@]}"); nargs[$si]="$newlint"
+    ( unset SHIM_NESTED; export SHIM_SIDE=base; exec "$REAL_bash" "${bargs[@]}" ) </dev/null >"$t.b.out" 2>"$t.b.err"; brc=$?
+    ( unset SHIM_NESTED; export SHIM_SIDE=new;  exec "$REAL_bash" "${nargs[@]}" ) >"$t.n.out" 2>"$t.n.err"; nrc=$?
+    sub() { local s; s="$("$REAL_cat" "$1"; printf x)"; s="${s%x}"; printf '%s' "${s//"$base_scripts"/$new_scripts}"; }
+    bo="$(sub "$t.b.out"; printf x)"; be="$(sub "$t.b.err"; printf x)"
+    no="$("$REAL_cat" "$t.n.out"; printf x)"; ne="$("$REAL_cat" "$t.n.err"; printf x)"
+    if [ "$bo" != "$no" ] || [ "$be" != "$ne" ] || [ "$brc" != "$nrc" ]; then
+        {
+            printf '=== MISMATCH cwd=%s MEMORY_DIR=%s args=%s base_rc=%s new_rc=%s\n' "$PWD" "${MEMORY_DIR:-}" "$*" "$brc" "$nrc"
+            printf '%s' "${bo%x}" > "$t.b.sub"; printf '%s' "${be%x}" > "$t.b.esub"
+            "$REAL_diff" "$t.b.sub" "$t.n.out" | "$REAL_sed" 's/^/stdout: /' 2>/dev/null
+            "$REAL_diff" "$t.b.esub" "$t.n.err" | "$REAL_sed" 's/^/stderr: /' 2>/dev/null
+        } >> "$SHIM_MISMATCH_LOG"
+    fi
+    "$REAL_cat" "$t.n.out"; "$REAL_cat" "$t.n.err" >&2
+    printf "done\n" >> "$SHIM_LOG_DIR/lint-done.log"
+    "$REAL_rm" -f "$t".*
+    exit $nrc;;
+*)
+    shim_log bash "$@"
+    export SHIM_NESTED=1
+    exec "$REAL_bash" "$@";;
+esac

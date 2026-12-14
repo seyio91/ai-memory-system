@@ -1,0 +1,1 @@
+wall_seconds=3183 exit=0 (unshimmed, /bin/bash scripts/tests/test_lint_memory.sh, base 0f8432d, signing off, hermetic env -u as run-tests.sh)
